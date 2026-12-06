@@ -1,0 +1,68 @@
+name: lunarvow-local-briefing
+services:
+  briefing:
+    build: .
+    # 随机器启动后等待下一时刻，不追补停机期间的任务。
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      LUNARVOW_BASE_URL: ${LUNARVOW_BASE_URL:-}
+      LUNARVOW_PLUGIN_ID: ${LUNARVOW_PLUGIN_ID:-hot-briefing}
+      LUNARVOW_PLUGIN_TOKEN: ${LUNARVOW_PLUGIN_TOKEN:-}
+      LUNARVOW_HTTP_PROXY: ${LUNARVOW_HTTP_PROXY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      BRIEFING_HTTP_PROXY: ${BRIEFING_HTTP_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,::1,rsshub,newsnow}
+      NEWSNOW_API_URL: ${NEWSNOW_DOCKER_URL:-http://newsnow:4444/api/s}
+      BRIEFING_SCHEDULE: ${BRIEFING_SCHEDULE:-08:30,21:15}
+      RSSHUB_BASE_URL: ${RSSHUB_DOCKER_URL:-http://rsshub:1200}
+      X_AI_LIST_ID: ${X_AI_LIST_ID:-}
+      X_PRODUCT_LIST_ID: ${X_PRODUCT_LIST_ID:-}
+      X_GAME_LIST_ID: ${X_GAME_LIST_ID:-}
+    volumes:
+      - ./config:/app/config:ro
+      - briefing_data:/app/data
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    # Intentionally no depends_on: NewsNow/RSSHub outage must not stop the producer.
+  newsnow:
+    image: ${NEWSNOW_IMAGE:-ghcr.io/ourongxing/newsnow:latest}
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      HOST: 0.0.0.0
+      PORT: "4444"
+      NODE_ENV: production
+      INIT_TABLE: "true"
+      ENABLE_CACHE: "true"
+    ports:
+      - "127.0.0.1:${NEWSNOW_HOST_PORT:-4444}:4444"
+    volumes:
+      - newsnow_data:/usr/app/.data
+    extra_hosts:
+      - host.docker.internal:host-gateway
+  rsshub:
+    image: ${RSSHUB_IMAGE:-diygod/rsshub:latest}
+    profiles: [x]
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      NODE_ENV: production
+      CACHE_TYPE: memory
+      CACHE_EXPIRE: "43200"
+      MEMORY_MAX: "64"
+      REQUEST_TIMEOUT: "6000"
+      REQUEST_RETRY: "0"
+      TWITTER_AUTH_TOKEN: ${TWITTER_AUTH_TOKEN:-}
+      PROXY_URI: ${RSSHUB_PROXY_URI:-}
+      NO_LOGFILES: "true"
+      DEBUG_INFO: "false"
+    ports:
+      - "127.0.0.1:${RSSHUB_HOST_PORT:-1200}:1200"
+    extra_hosts:
+      - host.docker.internal:host-gateway
+volumes:
+  briefing_data:
+  newsnow_data:

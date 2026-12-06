@@ -1,0 +1,33 @@
+# Environment & secret files (never commit real tokens or API keys)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+**/config/config.json
+
+# Python / Node environments & caches
+.venv/
+venv/
+.test-deps/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+
+# Runtime state, databases, previews & logs
+**/data/
+**/preview-out/
+**/preview-export/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

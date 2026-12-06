@@ -1,0 +1,53 @@
+# 仅此文件定义板块与信源。priority 越小越靠前，也越早分配图片。
+# keywords: 普通词任意命中；+词必须全部命中；!词命中即排除。空数组不过滤。
+settings:
+  max_candidates: 80
+  per_source_limit: 20
+sections:
+  - name: 要闻
+    priority: 10
+    max_items: 4
+    keywords: []
+    sources:
+      - {kind: newsnow, platform: cls-hot, name: 财联社}
+      - {kind: newsnow, platform: 36kr-quick, name: 36氪快讯}
+      - {kind: newsnow, platform: ithome, name: IT之家}
+  - name: 模型发布
+    priority: 20
+    max_items: 4
+    keywords: [model, GPT, Claude, Gemini, DeepSeek, 模型, AI, LLM]
+    sources:
+      - {kind: rss, url: "https://openai.com/news/rss.xml", name: OpenAI, first_party: true}
+      - {kind: rss, url: "https://huggingface.co/blog/feed.xml", name: Hugging Face, first_party: true}
+      # 空 List ID 自动跳过，不影响其他来源；Docker 会替换 RSSHUB_BASE_URL。
+      - {kind: rss, url: "${RSSHUB_BASE_URL:-http://127.0.0.1:1200}/twitter/list/${X_AI_LIST_ID}", name: X·AI, is_x: true, first_party: true}
+  - name: 产品应用
+    priority: 30
+    max_items: 4
+    keywords: [ChatGPT, Claude, Gemini, Copilot, AI, 人工智能, 应用]
+    sources:
+      - {kind: rss, url: "https://openai.com/news/rss.xml", name: OpenAI, first_party: true}
+      - {kind: rss, url: "https://blog.google/technology/ai/rss/", name: Google, first_party: true}
+      - {kind: rss, url: "${RSSHUB_BASE_URL:-http://127.0.0.1:1200}/twitter/list/${X_PRODUCT_LIST_ID}", name: X·产品, is_x: true, first_party: true}
+  - name: 开发生态
+    priority: 40
+    max_items: 4
+    keywords: []
+    sources:
+      - {kind: trendradar_hot, platform: github-trending-today, name: GitHub}
+      - {kind: newsnow, platform: hackernews, name: Hacker News}
+      - {kind: rss, url: "https://github.blog/feed/", name: GitHub Blog, first_party: true}
+  - name: 行业动态
+    priority: 50
+    max_items: 3
+    keywords: [AI, 人工智能, 模型, 芯片, 算力, 融资, 开源]
+    sources:
+      - {kind: newsnow, platform: cls-hot, name: 财联社}
+      - {kind: newsnow, platform: zhihu, name: 知乎热榜}
+  - name: 二次元与游戏
+    priority: 60
+    max_items: 4
+    keywords: []
+    sources:
+      - {kind: newsnow, platform: bilibili-hot-search, name: B站热搜}
+      - {kind: rss, url: "${RSSHUB_BASE_URL:-http://127.0.0.1:1200}/twitter/list/${X_GAME_LIST_ID}", name: X·游戏, is_x: true, first_party: true}
