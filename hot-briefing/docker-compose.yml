@@ -6,6 +6,11 @@ services:
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
+      PLUGIN_MODE: ${PLUGIN_MODE:-http}
+      PLUGIN_AUTO_SCHEDULE: ${PLUGIN_AUTO_SCHEDULE:-false}
+      PLUGIN_SERVER_HOST: 0.0.0.0
+      PLUGIN_SERVER_PORT: "8091"
+      PLUGIN_SERVER_BEARER_TOKEN: ${PLUGIN_SERVER_BEARER_TOKEN:-}
       LUNARVOW_BASE_URL: ${LUNARVOW_BASE_URL:-}
       LUNARVOW_PLUGIN_ID: ${LUNARVOW_PLUGIN_ID:-hot-briefing}
       LUNARVOW_PLUGIN_TOKEN: ${LUNARVOW_PLUGIN_TOKEN:-}
@@ -21,6 +26,8 @@ services:
       X_AI_LIST_ID: ${X_AI_LIST_ID:-}
       X_PRODUCT_LIST_ID: ${X_PRODUCT_LIST_ID:-}
       X_GAME_LIST_ID: ${X_GAME_LIST_ID:-}
+    ports:
+      - "127.0.0.1:${PLUGIN_SERVER_HOST_PORT:-8091}:8091"
     volumes:
       - ./config:/app/config:ro
       - briefing_data:/app/data

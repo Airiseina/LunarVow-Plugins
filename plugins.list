@@ -1,0 +1,6 @@
+# Additional GitHub plugin repositories (one per line; blank and # lines ignored).
+# Format: https://github.com/<owner>/<repo> [git-ref] [plugin-subdirectory]
+# Omit git-ref to use the repository default branch; use - as git-ref to specify only a subdirectory.
+# https://github.com/example/lunarvow-example v1.0.0
+# https://github.com/example/plugin-collection - example-plugin
+# Metadata only: no external source code is executed or automatically built.

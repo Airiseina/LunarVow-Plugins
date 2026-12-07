@@ -1,0 +1,9 @@
+# 变更记录
+
+- 2026-12-07：清理旧 Python 依赖缓存 `.test-deps/`、本地临时构建目录 `dist/` 与 `cloud-briefing` 冗余 Docker 文件（`Dockerfile`/`docker-compose.yml`/`.dockerignore`），精简 `.gitignore` 重复项；同步重写根目录与 `cloud-briefing` / `hot-briefing` 文档，以插件商店一键安装为主线，明确 `hot-briefing/docker-compose.yml` 的伴生服务（`newsnow`/`rsshub`）定位。
+
+- 2026-12-07：修复 Manifest 与商店声明版本不一致，统一默认 `briefing.Version=2.2.0` 并在发布构建注入声明版本；新增两插件 YAML 版本回归校验。外部商店源读取稳定 Release 产物，优先使用资产 digest，兼容 `.sha256` 校验文件，并保留外部下载地址。
+
+- 2026-12-07（商店分发 2.2.0）：新增两份 `plugin.yaml`、纯 Go `cmd/gen-store-index`、初始 `plugins.json` 与 `plugins.list` 外部仓库声明约定。新增 `release-store.yml`：v* tag 自动测试、双 Linux 架构静态打包、生成 SHA-256/索引并上传 Release，正式 tag 将索引回写默认分支（`[skip ci]`）。商店订阅 `https://github.com/Airiseina/local-plugins/releases/latest/download/plugins.json`。hot 默认板块配置编译期嵌入，仅在隐式默认文件缺失时回退；原 CLI、HTTP 被动模式、权限和现有功能保持不变，共享代码同步到独立插件 vendor。
+
+- 2026-12-06：hot-briefing 与 cloud-briefing clean-room Go 重写，接入 LunarVow SDK v2.1；增加独立目录 vendor、多阶段非 root 构建、原子 JSON 状态、送达核对及回环测试，移除 Python 运行依赖。旧 .env / data / SQLite 保留，不自动迁移。
