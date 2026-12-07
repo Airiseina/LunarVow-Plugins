@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [daily-briefing, cmd/gen-store-index]
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: daily-briefing/go.mod
+          cache: false
+      - name: Verify vendor checksums
+        working-directory: ${{ matrix.module }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c vendor.sha256 >/dev/null
+          expected=$(wc -l < vendor.sha256)
+          actual=$(find vendor -type f | wc -l)
+          if [[ "$expected" -ne "$actual" ]]; then
+            echo "vendor file count mismatch: vendor.sha256=$expected, actual=$actual"
+            exit 1
+          fi
+      - name: Race tests
+        working-directory: ${{ matrix.module }}
+        run: go test -mod=vendor -race -count=1 ./...
+      - name: Vet
+        working-directory: ${{ matrix.module }}
+        run: go vet -mod=vendor ./...
+
+  build-and-smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: daily-briefing/go.mod
+          cache: false
+      - name: Cross compile daily-briefing and smoke-test offline mock
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go -C daily-briefing build -mod=vendor -trimpath -o "$RUNNER_TEMP/daily-briefing-$arch" .
+          done
+          "$RUNNER_TEMP/daily-briefing-amd64" --once --dry-run --mock --data-dir "$RUNNER_TEMP/mock-data"
+          test -f "$RUNNER_TEMP/mock-data/previews/briefing.json"
+          test -f "$RUNNER_TEMP/mock-data/previews/briefing.md"
+      - name: Verify store index generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          go -C cmd/gen-store-index run -mod=vendor . --root "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/plugins.json"
+          jq -e '.plugins["daily-briefing"].version' "$RUNNER_TEMP/plugins.json" >/dev/null
