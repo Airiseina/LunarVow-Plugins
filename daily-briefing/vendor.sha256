@@ -1,7 +1,7 @@
 b43c4485416c3c3ffcd73fc6582afadd520966cef26a233b68e0df074e0e0464  vendor/github.com/Airiseina/LunarVow/sdk/external/client.go
-6a3dd207565a3965c3ab57917cee052b95eff74f3d1159c777e49c091279d482  vendor/github.com/Airiseina/LunarVow/sdk/external/LICENSE
+37cefebaf90ef01635304552e9ca8a933ebdc23ab78e1f79c7881fa3db3af040  vendor/github.com/Airiseina/LunarVow/sdk/external/LICENSE
 6c6475459e4c26dc92ae0a454d024a41407bfb9db5d73f669543224a1bf67b2d  vendor/github.com/Airiseina/LunarVow/sdk/external/manifest.go
-81577c56efcfd66db94ee2c9bc516fd4586e1759e8dc0ce8bf5f11709d83d77d  vendor/github.com/Airiseina/LunarVow/sdk/external/README.md
+a7aae2e6939fc4c56bffaa72e64cd566a8b370bdfc7e1e428b3157a16ef93223  vendor/github.com/Airiseina/LunarVow/sdk/external/README.md
 4d489ff649e7ae1a52a1786ecbceae6fdbc3851c69a88c210774e0df42ec36d6  vendor/github.com/Airiseina/LunarVow/sdk/external/ringlog.go
 4f41a55450d8c5e0020b8ccb02628bfbe7788d48b7e527618104553df7332045  vendor/github.com/Airiseina/LunarVow/sdk/external/runner_http.go
 bb95d64a4cf951d8c441163dc2a85b1e592ffd333d0edb3f94829210bac20679  vendor/github.com/Airiseina/LunarVow/sdk/external/runner_pull.go

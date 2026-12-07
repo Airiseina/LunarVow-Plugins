@@ -7,8 +7,8 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/Airiseina/local-plugins/main/plugins.json
-https://github.com/Airiseina/local-plugins/releases/latest/download/plugins.json
+https://raw.githubusercontent.com/Airiseina/LunarVow-Plugins/main/plugins.json
+https://github.com/Airiseina/LunarVow-Plugins/releases/latest/download/plugins.json
 ```
 
 在 LunarVow「插件管理 → 插件商店」同步源，安装「每日全网资讯」，显式授予 `pull_read`。托管运行时自动注入 HTTP 端口、控制面 Bearer 和独立 `--data-dir`。打开配置面板，在「内置热榜平台」六个多选芯片组勾选信源即可。声明能力及 `recommended_grants` 不自动授权。

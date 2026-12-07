@@ -5,7 +5,7 @@ author: Airiseina
 version: "3.0.0"
 description: 纯 Go 内置 56 个热榜子源、官方 AI RSS、自定义订阅与搜索，支持 Bot 自主上网和手动图文简报；X 暂留空占位
 tags: [news, rss, briefing]
-repo_url: https://github.com/Airiseina/local-plugins
+repo_url: https://github.com/Airiseina/LunarVow-Plugins
 subdir: daily-briefing
 min_protocol: "2.2"
 runtime: managed_binary

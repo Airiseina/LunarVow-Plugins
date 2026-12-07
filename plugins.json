@@ -2,8 +2,8 @@
   "$meta": {
     "schema_version": 1,
     "name": "LunarVow Official Plugins",
-    "repository": "https://github.com/Airiseina/local-plugins",
-    "updated_at": "2026-12-07T08:01:55Z"
+    "repository": "https://github.com/Airiseina/LunarVow-Plugins",
+    "updated_at": "2026-12-07T09:02:16Z"
   },
   "plugins": {
     "daily-briefing": {
@@ -17,7 +17,7 @@
         "rss",
         "briefing"
       ],
-      "repo_url": "https://github.com/Airiseina/local-plugins",
+      "repo_url": "https://github.com/Airiseina/LunarVow-Plugins",
       "min_protocol": "2.2",
       "runtime": "managed_binary",
       "default_mode": "http",

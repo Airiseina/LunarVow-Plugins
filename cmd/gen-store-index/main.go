@@ -24,7 +24,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const repository = "https://github.com/Airiseina/local-plugins"
+const repository = "https://github.com/Airiseina/LunarVow-Plugins"
 const maxManifestSize = 1 << 20
 
 var idPattern = regexp.MustCompile(`^[a-z][a-z0-9_.-]{0,63}$`)
