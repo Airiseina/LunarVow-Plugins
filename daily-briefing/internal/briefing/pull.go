@@ -24,7 +24,7 @@ func (a *App) HandlePull(ctx context.Context, req external.PullRequest) (externa
 	if limit <= 0 {
 		limit = 8
 	}
-	limit = min(limit, 20)
+	limit = min(limit, 30)
 	collectCtx := work
 	stop := func() {}
 	if fetchArticle {
@@ -32,6 +32,26 @@ func (a *App) HandlePull(ctx context.Context, req external.PullRequest) (externa
 	}
 	candidates := a.collectCandidates(collectCtx, snapshot.Config, false)
 	stop()
+	var panelTopics []string
+	if err := json.Unmarshal(snapshot.Config.Topics, &panelTopics); err != nil {
+		panelTopics = nil
+	}
+	// Explicit [] from a one-off general selection bypasses panel topic hints.
+	// Omitted/null keywords keep the existing panel-topic merge behavior.
+	if req.Keywords != nil && len(req.Keywords) == 0 {
+		panelTopics = nil
+	}
+	keywords := []string{}
+	seenKeywords := map[string]bool{}
+	for _, list := range [][]string{req.Keywords, panelTopics} {
+		for _, keyword := range list {
+			keyword = strings.ToLower(strings.TrimSpace(keyword))
+			if keyword != "" && !seenKeywords[keyword] {
+				keywords = append(keywords, keyword)
+				seenKeywords[keyword] = true
+			}
+		}
+	}
 	preferred := []Candidate{}
 	fallback := []Candidate{}
 	seen := map[string]bool{}
@@ -43,15 +63,15 @@ func (a *App) HandlePull(ctx context.Context, req external.PullRequest) (externa
 		if seen[url] {
 			continue
 		}
-		text := it.Section + " " + it.Topic + " " + it.Title + " " + it.Excerpt
-		if req.Topic != "" && !strings.Contains(strings.ToLower(text), strings.ToLower(req.Topic)) {
+		text := strings.ToLower(it.Section + " " + it.Topic + " " + it.Title + " " + it.Excerpt)
+		if req.Topic != "" && !strings.Contains(text, strings.ToLower(req.Topic)) {
 			continue
 		}
 		seen[url] = true
 		it.URL = url
 		matched := false
-		for _, keyword := range req.Keywords {
-			if keyword != "" && strings.Contains(strings.ToLower(text), strings.ToLower(keyword)) {
+		for _, keyword := range keywords {
+			if strings.Contains(text, keyword) {
 				matched = true
 				break
 			}
@@ -62,10 +82,22 @@ func (a *App) HandlePull(ctx context.Context, req external.PullRequest) (externa
 			fallback = append(fallback, it)
 		}
 	}
-	selected := append(preferred, fallback...)
-	selected = selected[:min(limit, len(selected))]
+	// Promote keyword hits within each source, then rotate sources so a busy
+	// platform cannot fill the entire candidate pool with matching items.
+	sourceIndices := map[string]int{}
+	groups := [][]Candidate{}
+	for _, it := range append(preferred, fallback...) {
+		i, ok := sourceIndices[it.Source]
+		if !ok {
+			i = len(groups)
+			sourceIndices[it.Source] = i
+			groups = append(groups, nil)
+		}
+		groups[i] = append(groups[i], it)
+	}
+	selected := RoundRobin(groups, limit)
 	if fetchArticle {
-		parallel(work, len(selected), func(i int) { selected[i] = a.article(work, selected[i], snapshot.Config) })
+		parallel(work, min(len(selected), 16), func(i int) { selected[i] = a.article(work, selected[i], snapshot.Config) })
 	}
 	out := external.PullResponse{Items: []external.PullItem{}}
 	for _, it := range selected {

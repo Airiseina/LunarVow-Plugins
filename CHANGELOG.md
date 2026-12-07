@@ -1,5 +1,9 @@
 # 变更记录
 
+- 2026-12-07：配合主程序本次关注主题参数，`/pull` 显式 `keywords: []` 时不叠加面板主题；省略或传 null 时保持原有主题合并行为。
+
+- 2026-12-07（3.2.0）：`/pull` 候选池上限提升至30条，合并请求关键词与面板关注主题，并在排序后按信源轮转，避免单个平台占满候选池；14秒预算内只对前16条抓正文与补图，其余保留原生摘要和封面。面板基础字段与六组平台按显式顺序排列，RSS、自定义信源、平台凭据和网络等配置分别分组。同步升级商店声明与运行时版本，无依赖或vendor变更。
+
 - 2026-12-07（3.0.0）：合并为单一 `daily-briefing` 纯 Go 插件，删除旧双模块、共享模块与容器编排，保留用户本地 `hot-briefing/data/`。新增56个内置HTTP/RSS子源、六组多选芯片配置、原生封面/HTML补图、5秒单源/6并发/12秒pull预算、TTL单飞与两小时旧缓存降级、国内/海外代理分流、可选官方AI RSS/搜索及X零网络占位。保留SDK v2.2、NAT心跳、原子JSON、72h送达去重与离线mock；发布流程与索引改为仅daily-briefing 3.0.0。信源参考newsnext/newsnow（MIT），随包保留许可。
 
 - 2026-12-07：清理旧 Python 依赖缓存 `.test-deps/`、本地临时构建目录 `dist/` 与 `cloud-briefing` 冗余 Docker 文件（`Dockerfile`/`docker-compose.yml`/`.dockerignore`），精简 `.gitignore` 重复项；同步重写根目录与 `cloud-briefing` / `hot-briefing` 文档，以插件商店一键安装为主线，明确 `hot-briefing/docker-compose.yml` 的伴生服务（`newsnow`/`rsshub`）定位。

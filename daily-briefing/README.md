@@ -1,4 +1,4 @@
-# 每日全网资讯 · daily-briefing 3.0.0
+# 每日全网资讯 · daily-briefing 3.2.0
 
 纯 Go、自包含、零外部伴生容器。默认以 HTTP 被动模式由 LunarVow plugin-runner 托管；Bot 负责自主上网调度与模型总结。插件亦支持 NAT pull 心跳模式和手动图文简报。
 
@@ -40,7 +40,7 @@ GitHub、HN、Product Hunt、Steam、官方AI RSS、卫星通讯社、V2EX和靠
 
 原生封面优先：知乎 image_area、B站 pic/desc、头条 Image、贴吧主题图、澎湃/腾讯封面、MKT/金十图片、影视海报等均直接进入 `PullItem.Images`，补全 `//` 并校验HTTP(S)。`fetch_article=true` 或手动简报补图时使用256 KiB、5秒原文前缀，提取 og:image / twitter:image / 正文img，过滤1x1、favicon、icon、头像等噪图；原生图不被兜底图覆盖。
 
-`POST /pull` 12秒总预算，默认8条、最多20条，每条正文≤2000字符、最多6个图片URL；按实际JSON编码限制整包≤1 MiB。不会调用插件LLM、下载图片字节或向Bot推送。稳定幂等键基于规范化URL，剥离跟踪参数。
+`POST /pull` 14秒总预算，默认8条、最多30条。请求关键词与面板关注主题合并去重后优先排序，再按信源轮转，兼顾兴趣匹配与多平台覆盖。请求或面板开启正文抓取时，只对前16条并发抓正文与补图，其余保留榜单摘要和原生封面。每条正文≤2000字符、最多6个图片URL；按实际JSON编码限制整包≤1 MiB。不会调用插件LLM、下载图片字节或向Bot推送。稳定幂等键基于规范化URL，剥离跟踪参数。
 
 手动简报最多36条候选、单条LLM证据800字符、证据总预算28,000字符。模型只引用已知候选URL；JPEG长边≤1080、单图≤300 KiB，最多15图，归档不内嵌图片体。`run_now` 使用执行锁，HTTP立即回报后台受理；SDK保存命令ID防重。推送受理仅登记待核对指纹，Bot `/runs` 中目标 `confirmed` 后才标记72小时已送达。配置、命令和业务状态均为独立原子JSON，不使用Bot数据库。
 

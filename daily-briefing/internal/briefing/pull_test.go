@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -137,7 +138,7 @@ func TestPullFilteringLimitCanonicalDedupAndOptionalArticle(t *testing.T) {
 	})
 	req := external.PullRequest{Topic: "AI", Keywords: []string{"+开源", "!广告"}, Limit: 100}
 	out, err := a.HandlePull(t.Context(), req)
-	if err != nil || len(out.Items) != 20 {
+	if err != nil || len(out.Items) != 30 {
 		t.Fatal(len(out.Items), err)
 	}
 	if articles.Load() != 0 || models.Load() != 0 || images.Load() != 0 {
@@ -274,6 +275,114 @@ func TestPullConfigFetchArticleEnrichesWithoutRequestFlag(t *testing.T) {
 	}
 }
 
+func TestPullPanelTopicsMergeAndHotUpdate(t *testing.T) {
+	a := appFixture(t, false)
+	var fetches atomic.Int32
+	titles := []string{"普通消息", "GAME 新作", "AI 新模型", "其他资讯"}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fetches.Add(1)
+		fmt.Fprint(w, "<rss><channel>")
+		for i, title := range titles {
+			fmt.Fprintf(w, `<item><title>%s</title><link>https://article.test/%d</link></item>`, title, i)
+		}
+		fmt.Fprint(w, "</channel></rss>")
+	}))
+	defer server.Close()
+	if err := a.State.edit(func(d *Disk) {
+		d.Config.Sources = []Source{{Name: "测试平台", Kind: "rss", URL: server.URL}}
+		d.Config.FetchArticle = false
+		d.Config.Topics = json.RawMessage(`[" game ","GAME","","game"]`)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	keywords := []string{" aI ", "AI", ""}
+	out, err := a.HandlePull(t.Context(), external.PullRequest{Limit: 3, Keywords: keywords})
+	if err != nil || len(out.Items) != 3 || out.Items[0].Title != titles[1] || out.Items[1].Title != titles[2] || out.Items[2].Title != titles[0] {
+		t.Fatal("request keywords and panel topics were not merged", out, err)
+	}
+	if !slices.Equal(keywords, []string{" aI ", "AI", ""}) {
+		t.Fatal("request keywords were mutated")
+	}
+	out, err = a.HandlePull(t.Context(), external.PullRequest{Limit: 1})
+	if err != nil || len(out.Items) != 1 || out.Items[0].Title != titles[1] {
+		t.Fatal("panel topics ignored without request keywords", out, err)
+	}
+	out, err = a.HandlePull(t.Context(), external.PullRequest{Limit: 1, Keywords: []string{}})
+	if err != nil || len(out.Items) != 1 || out.Items[0].Title != titles[0] {
+		t.Fatal("explicit empty keywords should select general material", out, err)
+	}
+	a.Apply(external.Sync{Enabled: true, ConfigVersion: 1, ConfigValues: map[string]any{"topics": []string{"AI"}}})
+	out, err = a.HandlePull(t.Context(), external.PullRequest{Limit: 1})
+	if err != nil || len(out.Items) != 1 || out.Items[0].Title != titles[2] || fetches.Load() != 1 {
+		t.Fatal("topic hot update did not rerank cached candidates", out, err, fetches.Load())
+	}
+}
+
+func TestPullBalancesPlatformsAndEnrichesOnlyFirst16(t *testing.T) {
+	for _, limit := range []int{24, 30} {
+		t.Run(strconv.Itoa(limit), func(t *testing.T) {
+			a := appFixture(t, false)
+			var articleHits sync.Map
+			var articleCount atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.URL.Path == "/feed/broken":
+					w.WriteHeader(http.StatusServiceUnavailable)
+				case strings.HasPrefix(r.URL.Path, "/feed/"):
+					platform := strings.TrimPrefix(r.URL.Path, "/feed/")
+					if platform == "disabled" {
+						t.Error("disabled platform was fetched")
+					}
+					items := []map[string]string{}
+					for i := 0; i < 30; i++ {
+						title := fmt.Sprintf("新闻 %s/%d", platform, i)
+						if platform == "a" {
+							title = "AI " + title
+						}
+						items = append(items, map[string]string{"title": title, "url": fmt.Sprintf("http://%s/article/%s/%d", r.Host, platform, i), "description": "原生榜单摘要", "pic": fmt.Sprintf("http://%s/native/%s/%d.jpg", r.Host, platform, i)})
+					}
+					_ = json.NewEncoder(w).Encode(map[string]any{"data": items})
+				case strings.HasPrefix(r.URL.Path, "/article/"):
+					articleCount.Add(1)
+					articleHits.Store(r.URL.Path, true)
+					fmt.Fprint(w, `<article>详情正文</article><meta property="og:image" content="/fallback.jpg">`)
+				default:
+					t.Error("unexpected image or model request", r.URL.Path)
+				}
+			}))
+			defer server.Close()
+			disabled := false
+			if err := a.State.edit(func(d *Disk) {
+				d.Config.Topics = json.RawMessage(`["AI"]`)
+				d.Config.FetchArticle = limit == 30
+				d.Config.Sources = nil
+				for _, name := range []string{"a", "b", "c", "broken"} {
+					d.Config.Sources = append(d.Config.Sources, Source{Name: name, Kind: "hot_json", URL: server.URL + "/feed/" + name})
+				}
+				d.Config.Sources = append(d.Config.Sources, Source{Name: "disabled", Kind: "hot_json", URL: server.URL + "/feed/disabled", Enabled: &disabled})
+			}); err != nil {
+				t.Fatal(err)
+			}
+			out, err := a.HandlePull(t.Context(), external.PullRequest{Limit: limit, FetchArticle: limit == 24})
+			if err != nil || len(out.Items) != limit || articleCount.Load() != 16 {
+				t.Fatal("candidate or enrichment limit", len(out.Items), articleCount.Load(), err)
+			}
+			for i, item := range out.Items {
+				if item.Source != []string{"a", "b", "c"}[i%3] {
+					t.Fatal("one platform crowded out other healthy sources", i, item.Source)
+				}
+				_, fetched := articleHits.Load(strings.TrimPrefix(item.URL, server.URL))
+				if fetched != (i < 16) || (i < 16 && item.Text != "详情正文") || (i >= 16 && item.Text != "原生榜单摘要") {
+					t.Fatal("incorrect enrichment selection", i, item)
+				}
+				if len(item.Images) != 1 || !strings.Contains(item.Images[0], "/native/") {
+					t.Fatal("native cover lost", i, item.Images)
+				}
+			}
+		})
+	}
+}
+
 func TestHTTPPassiveManifestKeepsCollectionAndLegacyModes(t *testing.T) {
 	for _, hot := range []bool{false, true} {
 		for _, env := range []Environment{{ID: "daily-briefing", Mode: "http"}, {ID: "daily-briefing", Mode: "pull"}, {ID: "daily-briefing", Mode: "http", AutoSchedule: true}} {
@@ -282,6 +391,30 @@ func TestHTTPPassiveManifestKeepsCollectionAndLegacyModes(t *testing.T) {
 				t.Fatal(err)
 			}
 			m := a.Runner.Manifest
+			for i, key := range []string{"topics", "max_items", "fetch_article"} {
+				field := m.ConfigSchema[key]
+				if field.Group != "" || field.Order == nil || *field.Order != i+1 {
+					t.Fatal("basic panel order", key, field)
+				}
+			}
+			for i, key := range []string{"tech", "china", "finance", "media", "world", "optional"} {
+				field := m.ConfigSchema[key]
+				if field.Group != "内置热榜平台" || field.Order == nil || *field.Order != 10+i {
+					t.Fatal("platform panel order", key, field)
+				}
+			}
+			for key, field := range m.ConfigSchema {
+				if field.Group == "" && !slices.Contains([]string{"topics", "max_items", "fetch_article"}, key) {
+					t.Fatal("unexpected ungrouped panel field", key)
+				}
+			}
+			for group, keys := range map[string][]string{"RSS 与自定义信源": {"enable_official_ai_rss", "custom_sources"}, "平台凭据（可选）": {"producthunt_token", "weibo_cookie"}} {
+				for _, key := range keys {
+					if m.ConfigSchema[key].Group != group {
+						t.Fatal("panel group", key, group)
+					}
+				}
+			}
 			passive := env.Mode == "http" && !env.AutoSchedule
 			for _, key := range []string{"llm_model", "llm_api_key", "schedule_times", "enable_images", "max_images"} {
 				_, exists := m.ConfigSchema[key]

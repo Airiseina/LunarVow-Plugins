@@ -17,7 +17,7 @@ import (
 )
 
 // Version is the default release version; packaging may override it with -ldflags -X.
-var Version = "3.1.0"
+var Version = "3.2.0"
 
 var Beijing = time.FixedZone("CST", 8*3600)
 var clockPattern = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
@@ -350,39 +350,39 @@ func MatchKeywords(s string, words []string) bool {
 }
 func Manifest(id string, c Config, hot bool) external.Manifest {
 	fields := []external.Builder{
-		external.List("schedule_times", "time").Title("北京时间推送时刻").Default(c.ScheduleTimes),
-		external.List("topics", "string").Title("关注主题").Default([]string{"AI 进展", "科技热点", "游戏资讯"}),
-		external.Int("max_items").Title("简报条数上限").Min(3).Max(30).Default(10),
-		external.Bool("fetch_article").Title("抓取正文与缺失配图").Default(true),
-		external.Bool("enable_images").Title("手动简报配图").Default(true),
-		external.Int("max_images").Title("手动简报图片预算").Min(0).Max(15).Default(15),
-		external.Bool("enable_official_ai_rss").Title("官方 AI RSS 池").Default(false).Hint("OpenAI / Hugging Face / Google AI / GitHub Blog；海外代理分流"),
-		external.List("custom_sources", "object").Title("自定义 RSS / 热榜 JSON").Items(external.String("name"), external.Select("kind").Options("rss", "hot_json").Default("rss"), external.String("url"), external.String("topic"), external.Bool("enabled").Default(true)).Default([]Source{}),
-		external.String("http_proxy").Title("通用代理（HTTP/SOCKS5）").Group("网络与代理").Default(""),
-		external.String("overseas_proxy").Title("海外专用代理").Hint("留空回退通用代理").Group("网络与代理").Default(""),
-		external.String("no_proxy").Title("直连主机规则").Group("网络与代理").Default(""),
-		external.Select("search_provider").Options("brave", "openserp").Title("搜索提供者").Default("brave").Group("可选搜索"),
-		external.String("search_api_url").Title("搜索 API 地址").Hint("留空关闭搜索").Default("").Group("可选搜索"),
-		external.Secret("search_api_key").Title("搜索密钥").Default("").Group("可选搜索"),
-		external.Secret("producthunt_token").Title("Product Hunt GraphQL Token").Hint("留空使用官方 RSS").Default(""),
-		external.Secret("weibo_cookie").Title("微博 Cookie 覆盖").Hint("留空使用公开访客 Cookie 兜底").Default(""),
-		external.String("llm_model").Title("手动总结模型覆盖").Default(""),
-		external.Secret("llm_api_key").Title("手动总结密钥覆盖").Default(""),
+		external.List("topics", "string").Title("关注主题").Default([]string{"AI 进展", "科技热点", "游戏资讯"}).Order(1),
+		external.Int("max_items").Title("单次条数上限").Min(3).Max(30).Default(10).Order(2),
+		external.Bool("fetch_article").Title("抓取正文与缺失配图").Default(true).Order(3),
+		external.Bool("enable_official_ai_rss").Title("官方 AI RSS 池").Default(false).Hint("OpenAI / Hugging Face / Google AI / GitHub Blog；海外代理分流").Group("RSS 与自定义信源").Order(20),
+		external.List("custom_sources", "object").Title("自定义 RSS / 热榜 JSON").Items(external.String("name"), external.Select("kind").Options("rss", "hot_json").Default("rss"), external.String("url"), external.String("topic"), external.Bool("enabled").Default(true)).Default([]Source{}).Group("RSS 与自定义信源").Order(21),
+		external.Secret("producthunt_token").Title("Product Hunt GraphQL Token").Hint("留空使用官方 RSS").Default("").Group("平台凭据（可选）").Order(30),
+		external.Secret("weibo_cookie").Title("微博 Cookie 覆盖").Hint("留空使用公开访客 Cookie 兜底").Default("").Group("平台凭据（可选）").Order(31),
+		external.String("http_proxy").Title("通用代理（HTTP/SOCKS5）").Group("网络与代理").Default("").Order(40),
+		external.String("overseas_proxy").Title("海外专用代理").Hint("留空回退通用代理").Group("网络与代理").Default("").Order(41),
+		external.String("no_proxy").Title("直连主机规则").Group("网络与代理").Default("").Order(42),
+		external.Select("search_provider").Options("brave", "openserp").Title("搜索提供者").Default("brave").Group("可选搜索").Order(50),
+		external.String("search_api_url").Title("搜索 API 地址").Hint("留空关闭搜索").Default("").Group("可选搜索").Order(51),
+		external.Secret("search_api_key").Title("搜索密钥").Default("").Group("可选搜索").Order(52),
+		external.List("schedule_times", "time").Title("北京时间推送时刻").Default(c.ScheduleTimes).Group("手动简报与定时").Order(70),
+		external.Bool("enable_images").Title("手动简报配图").Default(true).Group("手动简报与定时").Order(71),
+		external.Int("max_images").Title("手动简报图片预算").Min(0).Max(15).Default(15).Group("手动简报与定时").Order(72),
+		external.String("llm_model").Title("手动总结模型覆盖").Default("").Group("手动简报与定时").Order(73),
+		external.Secret("llm_api_key").Title("手动总结密钥覆盖").Default("").Group("手动简报与定时").Order(74),
 	}
 	defaults := map[string][]string{"tech": c.Tech, "china": c.China, "finance": c.Finance, "media": c.Media, "world": c.World, "optional": c.Optional}
 	labels := map[string]string{"tech": "科技与开发", "china": "综合热榜", "finance": "财经快讯", "media": "娱乐影音与体育", "world": "国际资讯", "optional": "可选高反爬源"}
-	for _, group := range []string{"tech", "china", "finance", "media", "world", "optional"} {
+	for i, group := range []string{"tech", "china", "finance", "media", "world", "optional"} {
 		opts := []any{}
 		for _, m := range builtin.Catalog() {
 			if m.Group == group {
 				opts = append(opts, map[string]any{"value": m.ID, "label": m.Name})
 			}
 		}
-		fields = append(fields, external.List(group, "string").Title(labels[group]).Options(opts...).Default(defaults[group]).Group("内置热榜平台"))
+		fields = append(fields, external.List(group, "string").Title(labels[group]).Options(opts...).Default(defaults[group]).Group("内置热榜平台").Order(10+i))
 	}
 	hint := "暂未启用，后续版本开放直连；当前零网络请求"
-	for _, f := range []external.Builder{external.Bool("x_enabled").Title("启用 X（预留）").Default(false), external.String("x_proxy").Title("X 专用代理").Default(""), external.Secret("x_auth_token").Title("X auth_token").Default(""), external.Secret("x_ct0").Title("X ct0").Default(""), external.List("x_lists", "string").Title("X 列表").Default([]string{}), external.List("x_users", "string").Title("X 关注用户").Default([]string{})} {
-		fields = append(fields, f.Group("X（预留占位）").Hint(hint))
+	for i, f := range []external.Builder{external.Bool("x_enabled").Title("启用 X（预留）").Default(false), external.String("x_proxy").Title("X 专用代理").Default(""), external.Secret("x_auth_token").Title("X auth_token").Default(""), external.Secret("x_ct0").Title("X ct0").Default(""), external.List("x_lists", "string").Title("X 列表").Default([]string{}), external.List("x_users", "string").Title("X 关注用户").Default([]string{})} {
+		fields = append(fields, f.Group("X（预留占位）").Hint(hint).Order(60+i))
 	}
 	return external.Manifest{PluginID: id, Name: "每日全网资讯", Version: Version, Description: "纯 Go 内置全网热榜、RSS 与搜索；X 暂留空占位", Fulfills: []string{"daily_briefing"}, RepoURL: "https://github.com/Airiseina/LunarVow-Plugins", Capabilities: []string{external.CapPullRead, external.CapPushForward}, ConfigSchema: external.Schema(fields...), Actions: []external.Action{{ID: "run_now", Label: "立即生成并推送"}, {ID: "test_sources", Label: "检测启用信源"}, {ID: "reconcile_now", Label: "核对送达状态"}}}
 }

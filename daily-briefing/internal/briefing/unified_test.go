@@ -375,10 +375,11 @@ func TestPullSerializedSizeBoundIncludesEscapedImages(t *testing.T) {
 	a := appFixture(t, false)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "<rss><channel>")
-		for i := 0; i < 20; i++ {
+		for i := 0; i < 30; i++ {
 			fmt.Fprintf(w, `<item><title>新闻%d</title><link>https://article.test/story/%d</link><description><![CDATA[摘要`, i, i)
 			for j := 0; j < 6; j++ {
-				fmt.Fprintf(w, `<img src="https://images.test/%d?a=%s">`, j, strings.Repeat("&", 3500))
+				// Keep raw RSS below 512 KiB while escaped JSON still exceeds 1 MiB.
+				fmt.Fprintf(w, `<img src="https://images.test/%d?a=%s">`, j, strings.Repeat("&", 2500))
 			}
 			fmt.Fprint(w, "]]></description></item>")
 		}
@@ -386,12 +387,12 @@ func TestPullSerializedSizeBoundIncludesEscapedImages(t *testing.T) {
 	}))
 	defer server.Close()
 	a.Apply(external.Sync{Enabled: true, ConfigVersion: 1, ConfigValues: map[string]any{"custom_sources": []Source{{Kind: "rss", URL: server.URL}}}})
-	out, err := a.HandlePull(t.Context(), external.PullRequest{Limit: 20})
+	out, err := a.HandlePull(t.Context(), external.PullRequest{Limit: 30})
 	if err != nil {
 		t.Fatal(err)
 	}
 	body, _ := json.Marshal(out)
-	if len(body) > 1<<20 || len(out.Items) == 0 || len(out.Items) >= 20 {
+	if len(body) > 1<<20 || len(out.Items) == 0 || len(out.Items) >= 30 {
 		t.Fatal("escaped image body budget not enforced", len(body), len(out.Items))
 	}
 }
