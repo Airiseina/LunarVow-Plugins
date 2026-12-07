@@ -17,7 +17,7 @@ import (
 )
 
 // Version is the default release version; packaging may override it with -ldflags -X.
-var Version = "3.0.0"
+var Version = "3.1.0"
 
 var Beijing = time.FixedZone("CST", 8*3600)
 var clockPattern = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)

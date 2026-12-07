@@ -17,7 +17,8 @@ func (a *App) HandlePull(ctx context.Context, req external.PullRequest) (externa
 	if !snapshot.Enabled {
 		return external.PullResponse{}, errors.New("插件已停用")
 	}
-	work, cancel := context.WithTimeout(ctx, 12*time.Second)
+	fetchArticle := req.FetchArticle || snapshot.Config.FetchArticle
+	work, cancel := context.WithTimeout(ctx, 14*time.Second)
 	defer cancel()
 	limit := req.Limit
 	if limit <= 0 {
@@ -26,8 +27,8 @@ func (a *App) HandlePull(ctx context.Context, req external.PullRequest) (externa
 	limit = min(limit, 20)
 	collectCtx := work
 	stop := func() {}
-	if req.FetchArticle {
-		collectCtx, stop = context.WithTimeout(work, 8*time.Second)
+	if fetchArticle {
+		collectCtx, stop = context.WithTimeout(work, 7*time.Second)
 	}
 	candidates := a.collectCandidates(collectCtx, snapshot.Config, false)
 	stop()
@@ -63,7 +64,7 @@ func (a *App) HandlePull(ctx context.Context, req external.PullRequest) (externa
 	}
 	selected := append(preferred, fallback...)
 	selected = selected[:min(limit, len(selected))]
-	if req.FetchArticle {
+	if fetchArticle {
 		parallel(work, len(selected), func(i int) { selected[i] = a.article(work, selected[i], snapshot.Config) })
 	}
 	out := external.PullResponse{Items: []external.PullItem{}}

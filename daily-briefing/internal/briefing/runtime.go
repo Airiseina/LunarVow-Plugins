@@ -116,7 +116,17 @@ func NewApp(ctx context.Context, hot bool, e Environment, dir string, p Pool) (*
 	if er = os.MkdirAll(dir, 0700); er != nil {
 		return nil, errors.New("状态目录不可用")
 	}
-	a.Runner = &external.Runner{Client: a.Client, Log: logs, StateFile: filepath.Join(dir, "commands.json"), BearerToken: e.Bearer, Manifest: Manifest(e.ID, cfg, hot), OnConfigChange: a.Apply, HandleCommand: a.Command, HandlePull: a.HandlePull, OnSync: func(ctx context.Context, _ external.Sync) {
+	passive := e.Mode == "http" && !e.AutoSchedule
+	manifest := Manifest(e.ID, cfg, hot)
+	if passive {
+		for _, key := range []string{"llm_model", "llm_api_key", "schedule_times", "enable_images", "max_images"} {
+			delete(manifest.ConfigSchema, key)
+		}
+		manifest.Capabilities = []string{external.CapPullRead}
+		manifest.Actions = []external.Action{{ID: "test_sources", Label: "检测启用信源"}}
+		manifest.Description = "采集公开资讯正文与配图，由 LunarVow 主程序使用已配模型总结并推送"
+	}
+	a.Runner = &external.Runner{Client: a.Client, Log: logs, StateFile: filepath.Join(dir, "commands.json"), BearerToken: e.Bearer, Manifest: manifest, OnConfigChange: a.Apply, HandleCommand: a.Command, HandlePull: a.HandlePull, OnSync: func(ctx context.Context, _ external.Sync) {
 		if e.Token != "" {
 			if er := a.Reconcile(ctx); er != nil {
 				a.Log.Warn("送达回执暂不可用")
@@ -284,7 +294,7 @@ func (a *App) Serve(ctx context.Context) error {
 		go func() { defer loops.Done(); a.schedule(runCtx) }()
 	}
 	if a.Env.Mode == "http" {
-		server = &http.Server{Addr: a.Env.Host + ":" + a.Env.Port, Handler: a.Runner.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 14 * time.Second, IdleTimeout: 60 * time.Second}
+		server = &http.Server{Addr: a.Env.Host + ":" + a.Env.Port, Handler: a.Runner.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second}
 		loops.Add(1)
 		go func() {
 			defer loops.Done()

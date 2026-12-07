@@ -401,3 +401,19 @@ func TestHTMLAndSizeSafetyAndXPlaceholder(t *testing.T) {
 		t.Fatal("entity accepted")
 	}
 }
+
+func TestExtractHTMLPrefersArticleAndSkipsPageNoise(t *testing.T) {
+	body := strings.Repeat("完整事实正文", 500)
+	noise := `<script>脚本噪声</script><style>样式噪声</style><noscript>替代噪声</noscript><nav>导航噪声</nav><header>页眉噪声</header><footer>页脚噪声</footer><aside>侧栏噪声</aside><svg><text>图标噪声</text></svg>`
+	for _, tag := range []string{"article", "main"} {
+		raw := `<html><head><title>页面标题</title><meta property="og:image" content="/cover.jpg"></head><body><p>页面其他内容</p>` + noise + `<` + tag + `>` + body + noise + `<img src="/photo.jpg"></` + tag + `></body></html>`
+		got, imgs := ExtractHTML([]byte(raw), "https://article.test/story")
+		if got != string([]rune(body)[:2000]) || len(imgs) != 2 || imgs[1] != "https://article.test/photo.jpg" {
+			t.Fatal(tag, got, imgs)
+		}
+	}
+	got, _ := ExtractHTML([]byte(`<body>`+noise+`<article>短正文</article><p>页面补充</p></body>`), "https://article.test/story")
+	if got != "短正文 页面补充" {
+		t.Fatal("short article did not fall back to body", got)
+	}
+}

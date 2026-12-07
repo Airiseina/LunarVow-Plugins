@@ -263,7 +263,7 @@ func feed(raw []byte, base string) ([]Item, error) {
 			continue
 		}
 		txt, imgs := htmlText(x.Description+" "+x.Summary+" "+x.Content, u)
-		out = append(out, Item{Title: clip(x.Title, 300), URL: u, Text: clip(txt, 1200), Images: imgs, Published: date(x.PubDate, x.Updated)})
+		out = append(out, Item{Title: clip(x.Title, 300), URL: u, Text: clip(txt, 2000), Images: imgs, Published: date(x.PubDate, x.Updated)})
 		if len(out) == 30 {
 			break
 		}
@@ -287,7 +287,7 @@ func text(n *html.Node) string {
 	var b strings.Builder
 	var walk func(*html.Node)
 	walk = func(x *html.Node) {
-		if x.Type == html.ElementNode && (x.Data == "script" || x.Data == "style" || x.Data == "noscript") {
+		if x.Type == html.ElementNode && (x.Data == "script" || x.Data == "style" || x.Data == "noscript" || x.Data == "nav" || x.Data == "header" || x.Data == "footer" || x.Data == "aside" || x.Data == "svg") {
 			return
 		}
 		if x.Type == html.TextNode {
@@ -387,6 +387,23 @@ func htmlText(raw, base string) (string, []string) {
 	if e != nil {
 		return "", nil
 	}
+	body := doc
+	if nodes := query(doc, "body"); len(nodes) > 0 {
+		body = nodes[0]
+	}
+	for _, tag := range []string{"article", "main"} {
+		found := false
+		for _, node := range query(doc, tag) {
+			if len([]rune(text(node))) >= 80 {
+				body = node
+				found = true
+				break
+			}
+		}
+		if found {
+			break
+		}
+	}
 	imgs := []string{}
 	for _, m := range query(doc, "meta") {
 		if attr(m, "property") == "og:image" || attr(m, "name") == "twitter:image" {
@@ -395,7 +412,7 @@ func htmlText(raw, base string) (string, []string) {
 			}
 		}
 	}
-	for _, im := range query(doc, "img") {
+	for _, im := range query(body, "img") {
 		if attr(im, "width") == "1" || attr(im, "height") == "1" {
 			continue
 		}
@@ -410,7 +427,7 @@ func htmlText(raw, base string) (string, []string) {
 			break
 		}
 	}
-	return clip(text(doc), 1200), imgs
+	return clip(text(body), 2000), imgs
 }
 func value(x any, path string) any {
 	if m, ok := x.(map[string]any); ok {

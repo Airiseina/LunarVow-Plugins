@@ -239,7 +239,7 @@ func TestNativeCoverPullWithoutArticlesAndHTMLFallback(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	a.Apply(external.Sync{Enabled: true, ConfigVersion: 1, ConfigValues: map[string]any{"custom_sources": []Source{{Name: "自定义", Kind: "hot_json", URL: server.URL + "/hot"}}}})
+	a.Apply(external.Sync{Enabled: true, ConfigVersion: 1, ConfigValues: map[string]any{"fetch_article": false, "custom_sources": []Source{{Name: "自定义", Kind: "hot_json", URL: server.URL + "/hot"}}}})
 	first, e := a.HandlePull(t.Context(), external.PullRequest{})
 	if e != nil || len(first.Items) != 1 || len(first.Items[0].Images) != 1 || articles.Load() != 0 || images.Load() != 0 {
 		t.Fatal(first, e)
@@ -331,7 +331,7 @@ func TestArticleLimitAndFiveSecondParentBudget(t *testing.T) {
 		t.Fatal("article ignored deadline")
 	}
 	c := Article(t.Context(), server.Client(), Candidate{URL: server.URL})
-	if len([]rune(c.Excerpt)) > 1200 {
+	if len([]rune(c.Excerpt)) > 2000 {
 		t.Fatal("article prefix not bounded")
 	}
 	// The source registry still enforces the shared six-slot budget for enrichment.

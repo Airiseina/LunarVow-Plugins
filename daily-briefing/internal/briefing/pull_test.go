@@ -131,7 +131,10 @@ func TestPullFilteringLimitCanonicalDedupAndOptionalArticle(t *testing.T) {
 	}))
 	defer server.Close()
 	a.Env.LLMBase = server.URL
-	_ = a.State.edit(func(d *Disk) { d.Config.Sources = []Source{{Kind: "rss", URL: server.URL + "/rss"}} })
+	_ = a.State.edit(func(d *Disk) {
+		d.Config.Sources = []Source{{Kind: "rss", URL: server.URL + "/rss"}}
+		d.Config.FetchArticle = false
+	})
 	req := external.PullRequest{Topic: "AI", Keywords: []string{"+开源", "!广告"}, Limit: 100}
 	out, err := a.HandlePull(t.Context(), req)
 	if err != nil || len(out.Items) != 20 {
@@ -167,7 +170,10 @@ func TestPullHonorsRequestBudgetAndDoesNotNeedLLM(t *testing.T) {
 	a := appFixture(t, false)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
 	defer server.Close()
-	_ = a.State.edit(func(d *Disk) { d.Config.Sources = []Source{{Kind: "rss", URL: server.URL}} })
+	_ = a.State.edit(func(d *Disk) {
+		d.Config.Sources = []Source{{Kind: "rss", URL: server.URL}}
+		d.Config.FetchArticle = false
+	})
 	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Millisecond)
 	defer cancel()
 	start := time.Now()
@@ -191,7 +197,10 @@ func TestPullKeywordsPrioritizeLiteralMatchesAndFillFromTopicPool(t *testing.T) 
 		fmt.Fprint(w, "</channel></rss>")
 	}))
 	defer server.Close()
-	if err := a.State.edit(func(d *Disk) { d.Config.Sources = []Source{{Kind: "rss", URL: server.URL}} }); err != nil {
+	if err := a.State.edit(func(d *Disk) {
+		d.Config.Sources = []Source{{Kind: "rss", URL: server.URL}}
+		d.Config.FetchArticle = false
+	}); err != nil {
 		t.Fatal(err)
 	}
 	cases := []struct {
@@ -230,5 +239,68 @@ func TestPullKeywordsPrioritizeLiteralMatchesAndFillFromTopicPool(t *testing.T) 
 				t.Fatalf("wrong keyword priority/topic fallback: got %v want %v", got, want)
 			}
 		})
+	}
+}
+
+func TestPullConfigFetchArticleEnrichesWithoutRequestFlag(t *testing.T) {
+	a := appFixture(t, false)
+	var articles atomic.Int32
+	body := strings.Repeat("原文事实正文", 500)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/rss":
+			fmt.Fprintf(w, `<rss><channel><item><title>正文测试</title><link>http://%s/article</link><description>短摘要</description></item></channel></rss>`, r.Host)
+		case "/article":
+			articles.Add(1)
+			fmt.Fprintf(w, `<nav>导航噪声</nav><article>%s<img src="/photo.jpg"></article>`, body)
+		default:
+			t.Error("unexpected model/image request", r.URL.Path)
+		}
+	}))
+	defer server.Close()
+	if err := a.State.edit(func(d *Disk) {
+		d.Config.FetchArticle = true
+		d.Config.Sources = []Source{{Kind: "rss", URL: server.URL + "/rss"}}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	out, err := a.HandlePull(t.Context(), external.PullRequest{Limit: 1})
+	if err != nil || len(out.Items) != 1 || articles.Load() != 1 {
+		t.Fatal(out, err, articles.Load())
+	}
+	item := out.Items[0]
+	if item.Text != string([]rune(body)[:2000]) || len(item.Images) != 1 || item.Images[0] != server.URL+"/photo.jpg" {
+		t.Fatal(item)
+	}
+}
+
+func TestHTTPPassiveManifestKeepsCollectionAndLegacyModes(t *testing.T) {
+	for _, hot := range []bool{false, true} {
+		for _, env := range []Environment{{ID: "daily-briefing", Mode: "http"}, {ID: "daily-briefing", Mode: "pull"}, {ID: "daily-briefing", Mode: "http", AutoSchedule: true}} {
+			a, err := NewApp(t.Context(), hot, env, t.TempDir(), Pool{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			m := a.Runner.Manifest
+			passive := env.Mode == "http" && !env.AutoSchedule
+			for _, key := range []string{"llm_model", "llm_api_key", "schedule_times", "enable_images", "max_images"} {
+				_, exists := m.ConfigSchema[key]
+				if exists == passive {
+					t.Fatal("mode field mismatch", env.Mode, env.AutoSchedule, key)
+				}
+			}
+			for _, key := range []string{"tech", "china", "finance", "media", "world", "optional", "topics", "max_items", "fetch_article", "enable_official_ai_rss", "custom_sources", "http_proxy", "overseas_proxy", "no_proxy", "search_provider", "search_api_url", "search_api_key", "producthunt_token", "weibo_cookie", "x_enabled", "x_proxy", "x_auth_token", "x_ct0", "x_lists", "x_users"} {
+				if _, exists := m.ConfigSchema[key]; !exists {
+					t.Fatal("collection field missing", key)
+				}
+			}
+			if passive {
+				if !slices.Equal(m.Capabilities, []string{external.CapPullRead}) || len(m.Actions) != 1 || m.Actions[0].ID != "test_sources" {
+					t.Fatal(m.Capabilities, m.Actions)
+				}
+			} else if len(m.Actions) != 3 || !slices.Contains(m.Capabilities, external.CapPushForward) {
+				t.Fatal("legacy manifest changed", m)
+			}
+		}
 	}
 }

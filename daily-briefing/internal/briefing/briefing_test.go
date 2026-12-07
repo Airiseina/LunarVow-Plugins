@@ -68,7 +68,7 @@ func TestFeedsHotAndEntityLimits(t *testing.T) {
 		t.Fatal("unbounded feed")
 	}
 	c := Article(t.Context(), s.Client(), Candidate{URL: s.URL})
-	if len([]rune(c.Excerpt)) > 1200 {
+	if len([]rune(c.Excerpt)) > 2000 {
 		t.Fatal("unbounded article")
 	}
 	text, imgs := HTMLText([]byte(`<script>secret</script><style>bad</style><p>中文事实</p><img src="/ok.png">`), "http://example.test/a")
