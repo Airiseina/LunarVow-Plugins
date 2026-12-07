@@ -1,0 +1,23 @@
+schema_version: 1
+plugin_id: daily-briefing
+name: 每日全网资讯
+author: Airiseina
+version: "3.0.0"
+description: 纯 Go 内置 56 个热榜子源、官方 AI RSS、自定义订阅与搜索，支持 Bot 自主上网和手动图文简报；X 暂留空占位
+tags: [news, rss, briefing]
+repo_url: https://github.com/Airiseina/local-plugins
+subdir: daily-briefing
+min_protocol: "2.2"
+runtime: managed_binary
+default_mode: http
+capabilities: [pull_read, push_forward]
+recommended_grants: [pull_read]
+resources:
+  memory_mb: 64
+  requires_external_services: []
+entrypoint:
+  binary: daily-briefing
+  args: ["--data-dir", "{data_dir}"]
+  env:
+    PLUGIN_MODE: "http"
+    PLUGIN_AUTO_SCHEDULE: "false"

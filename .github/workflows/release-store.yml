@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Existing v* tag to build and publish (for example v2.2.0)"
+        description: "Existing v* tag to build and publish (for example v3.0.0)"
         required: true
         type: string
 
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [briefing, cloud-briefing, hot-briefing, cmd/gen-store-index]
+        module: [daily-briefing, cmd/gen-store-index]
     env:
       CGO_ENABLED: "1"
     steps:
@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: briefing/go.mod
+          go-version-file: daily-briefing/go.mod
           cache: false
       - name: Race tests
         working-directory: ${{ matrix.module }}
@@ -59,7 +59,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version-file: briefing/go.mod
+          go-version-file: daily-briefing/go.mod
           cache: false
       - name: Validate tag and build index generator
         shell: bash
@@ -74,14 +74,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          for plugin in cloud-briefing hot-briefing; do
-            version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["plugins"][sys.argv[2]]["version"])' "$RUNNER_TEMP/source-index.json" "$plugin")
+          for plugin in daily-briefing; do
+            version=$(jq -r --arg plugin "$plugin" '.plugins[$plugin].version' "$RUNNER_TEMP/source-index.json")
             for arch in amd64 arm64; do
               stage="$RUNNER_TEMP/package-$plugin-$arch"
               mkdir -p "$stage"
-              CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go -C "$plugin" build -mod=vendor -trimpath -ldflags="-s -w -X github.com/Airiseina/local-plugins/briefing.Version=${version}" -o "$stage/$plugin" .
+              CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go -C "$plugin" build -mod=vendor -trimpath -ldflags="-s -w -X github.com/Airiseina/local-plugins/daily-briefing/internal/briefing.Version=${version}" -o "$stage/$plugin" .
               cp LICENSE "$stage/LICENSE"
               files=("$plugin" LICENSE)
+              mkdir -p "$stage/licenses"
+              cp -R "$plugin/licenses/." "$stage/licenses/"
               while IFS= read -r -d '' notice; do
                 relative="${notice#"$plugin/vendor/"}"
                 mkdir -p "$stage/licenses/$(dirname "$relative")"
@@ -89,11 +91,6 @@ jobs:
               done < <(find "$plugin/vendor" -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \) -print0)
               if [[ -d "$stage/licenses" ]]; then
                 files+=(licenses)
-              fi
-              if [[ "$plugin" == hot-briefing ]]; then
-                mkdir -p "$stage/config"
-                cp hot-briefing/config/sections.yaml "$stage/config/sections.yaml"
-                files+=(config/sections.yaml)
               fi
               archive="${plugin}_${version}_linux_${arch}.tar.gz"
               tar -C "$stage" -czf "dist/$archive" "${files[@]}"

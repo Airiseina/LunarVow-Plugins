@@ -1,5 +1,7 @@
 # 变更记录
 
+- 2026-12-07（3.0.0）：合并为单一 `daily-briefing` 纯 Go 插件，删除旧双模块、共享模块与容器编排，保留用户本地 `hot-briefing/data/`。新增56个内置HTTP/RSS子源、六组多选芯片配置、原生封面/HTML补图、5秒单源/6并发/12秒pull预算、TTL单飞与两小时旧缓存降级、国内/海外代理分流、可选官方AI RSS/搜索及X零网络占位。保留SDK v2.2、NAT心跳、原子JSON、72h送达去重与离线mock；发布流程与索引改为仅daily-briefing 3.0.0。信源参考newsnext/newsnow（MIT），随包保留许可。
+
 - 2026-12-07：清理旧 Python 依赖缓存 `.test-deps/`、本地临时构建目录 `dist/` 与 `cloud-briefing` 冗余 Docker 文件（`Dockerfile`/`docker-compose.yml`/`.dockerignore`），精简 `.gitignore` 重复项；同步重写根目录与 `cloud-briefing` / `hot-briefing` 文档，以插件商店一键安装为主线，明确 `hot-briefing/docker-compose.yml` 的伴生服务（`newsnow`/`rsshub`）定位。
 
 - 2026-12-07：修复 Manifest 与商店声明版本不一致，统一默认 `briefing.Version=2.2.0` 并在发布构建注入声明版本；新增两插件 YAML 版本回归校验。外部商店源读取稳定 Release 产物，优先使用资产 digest，兼容 `.sha256` 校验文件，并保留外部下载地址。

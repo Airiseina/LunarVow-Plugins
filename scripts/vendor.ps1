@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $pluginsRoot = Split-Path $PSScriptRoot -Parent
-foreach ($moduleName in @('briefing','hot-briefing','cloud-briefing','cmd/gen-store-index')) {
+foreach ($moduleName in @('daily-briefing','cmd/gen-store-index')) {
     Push-Location (Join-Path $pluginsRoot $moduleName)
     try {
         go mod tidy

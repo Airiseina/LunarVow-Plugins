@@ -30,7 +30,6 @@ Thumbs.db
 **/bin/
 **/coverage/
 /dist/
-/hot-briefing/hot-briefing
-/cloud-briefing/cloud-briefing
-/briefing/briefing
 /cmd/gen-store-index/gen-store-index
+
+/daily-briefing/daily-briefing
