@@ -1,0 +1,19 @@
+schema_version: 1
+plugin_id: fish-chicken
+name: 鱼鱼找鸡
+author: Airiseina
+version: "1.0.0"
+description: 纯 Go 云端以图搜图查出处与账号插件（SauceNAO / trace.moe / IQDB / 可选 Google Lens API），支持缓存、配额、串行限流、账号收敛与防风控脱敏
+tags: [image, search, coser, anime, chat-tool]
+repo_url: https://github.com/Airiseina/LunarVow-Plugins
+subdir: fish-chicken
+min_protocol: "2.3"
+runtime: managed_binary
+default_mode: http
+capabilities: [chat_tool]
+recommended_grants: []
+resources: { memory_mb: 32, requires_external_services: [] }
+entrypoint:
+  binary: fish-chicken
+  args: ["--data-dir", "{data_dir}"]
+  env: { PLUGIN_MODE: "http", PLUGIN_AUTO_SCHEDULE: "false" }

@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [daily-briefing, cmd/gen-store-index]
+        module: [daily-briefing, fish-chicken, cmd/gen-store-index]
     env:
       CGO_ENABLED: "1"
     steps:
@@ -74,16 +74,22 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          for plugin in daily-briefing; do
+          for plugin in daily-briefing fish-chicken; do
             version=$(jq -r --arg plugin "$plugin" '.plugins[$plugin].version' "$RUNNER_TEMP/source-index.json")
+            version_symbol="main.Version"
+            if [[ "$plugin" == "daily-briefing" ]]; then
+              version_symbol="github.com/Airiseina/local-plugins/daily-briefing/internal/briefing.Version"
+            fi
             for arch in amd64 arm64; do
               stage="$RUNNER_TEMP/package-$plugin-$arch"
               mkdir -p "$stage"
-              CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go -C "$plugin" build -mod=vendor -trimpath -ldflags="-s -w -X github.com/Airiseina/local-plugins/daily-briefing/internal/briefing.Version=${version}" -o "$stage/$plugin" .
+              CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go -C "$plugin" build -mod=vendor -trimpath -ldflags="-s -w -X ${version_symbol}=${version}" -o "$stage/$plugin" .
               cp LICENSE "$stage/LICENSE"
               files=("$plugin" LICENSE)
-              mkdir -p "$stage/licenses"
-              cp -R "$plugin/licenses/." "$stage/licenses/"
+              if [[ -d "$plugin/licenses" ]]; then
+                mkdir -p "$stage/licenses"
+                cp -R "$plugin/licenses/." "$stage/licenses/"
+              fi
               while IFS= read -r -d '' notice; do
                 relative="${notice#"$plugin/vendor/"}"
                 mkdir -p "$stage/licenses/$(dirname "$relative")"

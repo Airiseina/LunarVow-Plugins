@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [daily-briefing, cmd/gen-store-index]
+        module: [daily-briefing, fish-chicken, cmd/gen-store-index]
     env:
       CGO_ENABLED: "1"
     steps:
@@ -71,9 +71,17 @@ jobs:
           "$RUNNER_TEMP/daily-briefing-amd64" --once --dry-run --mock --data-dir "$RUNNER_TEMP/mock-data"
           test -f "$RUNNER_TEMP/mock-data/previews/briefing.json"
           test -f "$RUNNER_TEMP/mock-data/previews/briefing.md"
+      - name: Cross compile fish-chicken
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go -C fish-chicken build -mod=vendor -trimpath -o "$RUNNER_TEMP/fish-chicken-$arch" .
+          done
       - name: Verify store index generator
         shell: bash
         run: |
           set -euo pipefail
           go -C cmd/gen-store-index run -mod=vendor . --root "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/plugins.json"
           jq -e '.plugins["daily-briefing"].version' "$RUNNER_TEMP/plugins.json" >/dev/null
+          jq -e '.plugins["fish-chicken"] | .min_protocol == "2.3" and .capabilities == ["chat_tool"] and .recommended_grants == []' "$RUNNER_TEMP/plugins.json" >/dev/null
