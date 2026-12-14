@@ -3,7 +3,7 @@
     "schema_version": 1,
     "name": "LunarVow Official Plugins",
     "repository": "https://github.com/Airiseina/LunarVow-Plugins",
-    "updated_at": "2026-12-07T12:55:07Z"
+    "updated_at": "2026-12-07T15:42:11Z"
   },
   "plugins": {
     "daily-briefing": {
@@ -44,14 +44,14 @@
       },
       "artifacts": {
         "linux/amd64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.0.0/daily-briefing_3.1.0_linux_amd64.tar.gz",
-          "sha256": "f3f3b3b68785251523730bc8a6f533e70d4081aa76434b60bb0c3a8bec97595c",
-          "size": 3695318
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.0.0/daily-briefing_3.2.0_linux_amd64.tar.gz",
+          "sha256": "46fb51ef66b4d233318ee7b6fc6bdba87413158b3778764a51d21db3d4b1e698",
+          "size": 3699410
         },
         "linux/arm64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.0.0/daily-briefing_3.1.0_linux_arm64.tar.gz",
-          "sha256": "cf004e9e5784fe270425dcfcefee20ef4efe7e6e098787495fa12387806bf361",
-          "size": 3335976
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.0.0/daily-briefing_3.2.0_linux_arm64.tar.gz",
+          "sha256": "f4817310fe664c35c6180842eac68dea5d4a3b2d93b0ef42bbe5cfc4964f7623",
+          "size": 3336382
         }
       }
     }
