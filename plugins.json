@@ -47,14 +47,63 @@
       },
       "artifacts": {
         "linux/amd64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.0.0/daily-briefing_3.2.0_linux_amd64.tar.gz",
-          "sha256": "46fb51ef66b4d233318ee7b6fc6bdba87413158b3778764a51d21db3d4b1e698",
-          "size": 3699410
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/daily-briefing_3.2.0_linux_amd64.tar.gz",
+          "sha256": "d094fa29f3a25842ca40f96864e6d57b440ec485b47bbaa225a7ca1da20b481c",
+          "size": 3699412
         },
         "linux/arm64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.0.0/daily-briefing_3.2.0_linux_arm64.tar.gz",
-          "sha256": "f4817310fe664c35c6180842eac68dea5d4a3b2d93b0ef42bbe5cfc4964f7623",
-          "size": 3336382
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/daily-briefing_3.2.0_linux_arm64.tar.gz",
+          "sha256": "c2626bf81dea195285eeb8183bdc5af6c2b1078916bb278e98c4079a5271c1cc",
+          "size": 3336376
+        }
+      }
+    },
+    "fish-chicken": {
+      "plugin_id": "fish-chicken",
+      "name": "鱼鱼找鸡",
+      "author": "Airiseina",
+      "version": "1.0.0",
+      "description": "纯 Go 云端以图搜图查出处与账号插件（SauceNAO / trace.moe / IQDB / 可选 Google Lens API），支持缓存、配额、串行限流、账号收敛与防风控脱敏",
+      "tags": [
+        "image",
+        "search",
+        "coser",
+        "anime",
+        "chat-tool"
+      ],
+      "repo_url": "https://github.com/Airiseina/LunarVow-Plugins",
+      "min_protocol": "2.3",
+      "runtime": "managed_binary",
+      "default_mode": "http",
+      "capabilities": [
+        "chat_tool"
+      ],
+      "recommended_grants": [],
+      "resources": {
+        "memory_mb": 32,
+        "requires_external_services": []
+      },
+      "entrypoint": {
+        "binary": "fish-chicken",
+        "args": [
+          "--data-dir",
+          "{data_dir}"
+        ],
+        "env": {
+          "PLUGIN_AUTO_SCHEDULE": "false",
+          "PLUGIN_MODE": "http"
+        }
+      },
+      "artifacts": {
+        "linux/amd64": {
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/fish-chicken_1.0.0_linux_amd64.tar.gz",
+          "sha256": "a33feebbfa9a551035c259d76ed0c1691af8be162166a282a2a111978d91f57c",
+          "size": 3036200
+        },
+        "linux/arm64": {
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/fish-chicken_1.0.0_linux_arm64.tar.gz",
+          "sha256": "2348ef7dbfac4c7c0b75df07c076ef1697415d26e90896ee1649896f7e80e28d",
+          "size": 2738724
         }
       }
     }
