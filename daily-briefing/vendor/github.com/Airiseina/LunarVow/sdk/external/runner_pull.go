@@ -21,6 +21,7 @@ type Runner struct {
 	OnSync            func(context.Context, Sync)
 	HandleCommand     func(context.Context, Command) (string, error)
 	HandlePull        func(context.Context, PullRequest) (PullResponse, error)
+	HandleChatTool    func(context.Context, ChatToolRequest) (ChatToolResponse, error)
 	HeartbeatInterval time.Duration
 	mu                sync.Mutex
 	version           int64

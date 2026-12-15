@@ -416,23 +416,19 @@ func TestHTTPPassiveManifestKeepsCollectionAndLegacyModes(t *testing.T) {
 				}
 			}
 			passive := env.Mode == "http" && !env.AutoSchedule
-			for _, key := range []string{"llm_model", "llm_api_key", "schedule_times", "enable_images", "max_images"} {
+			for _, key := range []string{"llm_model", "llm_api_key", "schedule_times"} {
 				_, exists := m.ConfigSchema[key]
 				if exists == passive {
 					t.Fatal("mode field mismatch", env.Mode, env.AutoSchedule, key)
 				}
 			}
-			for _, key := range []string{"tech", "china", "finance", "media", "world", "optional", "topics", "max_items", "fetch_article", "enable_official_ai_rss", "custom_sources", "http_proxy", "overseas_proxy", "no_proxy", "search_provider", "search_api_url", "search_api_key", "producthunt_token", "weibo_cookie", "x_enabled", "x_proxy", "x_auth_token", "x_ct0", "x_lists", "x_users"} {
+			for _, key := range []string{"enable_images", "max_images", "tech", "china", "finance", "media", "world", "optional", "topics", "max_items", "fetch_article", "enable_official_ai_rss", "custom_sources", "http_proxy", "overseas_proxy", "no_proxy", "search_provider", "search_api_url", "search_api_key", "producthunt_token", "weibo_cookie", "x_enabled", "x_proxy", "x_auth_token", "x_ct0", "x_lists", "x_users"} {
 				if _, exists := m.ConfigSchema[key]; !exists {
 					t.Fatal("collection field missing", key)
 				}
 			}
-			if passive {
-				if !slices.Equal(m.Capabilities, []string{external.CapPullRead}) || len(m.Actions) != 1 || m.Actions[0].ID != "test_sources" {
-					t.Fatal(m.Capabilities, m.Actions)
-				}
-			} else if len(m.Actions) != 3 || !slices.Contains(m.Capabilities, external.CapPushForward) {
-				t.Fatal("legacy manifest changed", m)
+			if !slices.Equal(m.Capabilities, []string{external.CapLLMDigest, external.CapPushForward, external.CapPullRead}) || len(m.Actions) != 3 {
+				t.Fatal("manifest capabilities or actions missing", m.Capabilities, m.Actions)
 			}
 		}
 	}

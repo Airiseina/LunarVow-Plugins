@@ -17,7 +17,9 @@ import (
 )
 
 // Version is the default release version; packaging may override it with -ldflags -X.
-var Version = "3.2.0"
+var Version = "3.3.0"
+
+const Description = "插件自身采集公开资讯，通过宿主 llm_digest 复用面板模型完成编辑总结，并通过 push_forward 推送 QQ 图文转发卡片"
 
 var Beijing = time.FixedZone("CST", 8*3600)
 var clockPattern = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
@@ -384,5 +386,5 @@ func Manifest(id string, c Config, hot bool) external.Manifest {
 	for i, f := range []external.Builder{external.Bool("x_enabled").Title("启用 X（预留）").Default(false), external.String("x_proxy").Title("X 专用代理").Default(""), external.Secret("x_auth_token").Title("X auth_token").Default(""), external.Secret("x_ct0").Title("X ct0").Default(""), external.List("x_lists", "string").Title("X 列表").Default([]string{}), external.List("x_users", "string").Title("X 关注用户").Default([]string{})} {
 		fields = append(fields, f.Group("X（预留占位）").Hint(hint).Order(60+i))
 	}
-	return external.Manifest{PluginID: id, Name: "每日全网资讯", Version: Version, Description: "纯 Go 内置全网热榜、RSS 与搜索；X 暂留空占位", Fulfills: []string{"daily_briefing"}, RepoURL: "https://github.com/Airiseina/LunarVow-Plugins", Capabilities: []string{external.CapPullRead, external.CapPushForward}, ConfigSchema: external.Schema(fields...), Actions: []external.Action{{ID: "run_now", Label: "立即生成并推送"}, {ID: "test_sources", Label: "检测启用信源"}, {ID: "reconcile_now", Label: "核对送达状态"}}}
+	return external.Manifest{PluginID: id, Name: "每日全网资讯", Version: Version, Description: Description, Fulfills: []string{"daily_briefing"}, RepoURL: "https://github.com/Airiseina/LunarVow-Plugins", Capabilities: []string{external.CapLLMDigest, external.CapPushForward, external.CapPullRead}, ConfigSchema: external.Schema(fields...), Actions: []external.Action{{ID: "run_now", Label: "立即生成并推送简报"}, {ID: "test_sources", Label: "检测启用信源"}, {ID: "reconcile_now", Label: "核对送达"}}}
 }

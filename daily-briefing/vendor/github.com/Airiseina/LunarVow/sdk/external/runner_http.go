@@ -52,7 +52,7 @@ func (r *Runner) Handler() http.Handler {
 				runnerError(w, 409, "disabled")
 				return
 			}
-			ctx, cancel := context.WithTimeout(q.Context(), 15*time.Second)
+			ctx, cancel := context.WithTimeout(q.Context(), 10*time.Minute)
 			defer cancel()
 			v, err := handle(ctx, in)
 			if err != nil {
@@ -62,6 +62,49 @@ func (r *Runner) Handler() http.Handler {
 			raw, err := json.Marshal(v)
 			if err != nil || len(raw) > 1<<20 {
 				runnerError(w, 502, "pull response exceeds 1 MiB")
+				return
+			}
+			_, _ = w.Write(raw)
+		case q.Method == "POST" && strings.HasPrefix(q.URL.Path, "/chat-tools/"):
+			triggerID := strings.TrimPrefix(q.URL.Path, "/chat-tools/")
+			known := false
+			for _, trigger := range r.Manifest.ChatTriggers {
+				known = known || trigger.ID == triggerID
+			}
+			if !known {
+				runnerError(w, 404, "not found")
+				return
+			}
+			var in ChatToolRequest
+			if json.NewDecoder(http.MaxBytesReader(w, q.Body, 8<<20)).Decode(&in) != nil {
+				runnerError(w, 400, "invalid chat tool request")
+				return
+			}
+			r.mu.Lock()
+			disabled, handle := r.configured && !r.enabled, r.HandleChatTool
+			r.mu.Unlock()
+			if handle == nil {
+				runnerError(w, 404, "not found")
+				return
+			}
+			if disabled {
+				runnerError(w, 409, "disabled")
+				return
+			}
+			_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(190 * time.Second))
+			ctx, cancel := context.WithTimeout(q.Context(), 180*time.Second)
+			defer cancel()
+			if in.TriggerID == "" {
+				in.TriggerID = triggerID
+			}
+			v, err := handle(ctx, in)
+			if err != nil {
+				runnerError(w, 502, "chat tool failed")
+				return
+			}
+			raw, err := json.Marshal(v)
+			if err != nil || len(raw) > 1<<20 {
+				runnerError(w, 502, "chat tool response exceeds 1 MiB")
 				return
 			}
 			_, _ = w.Write(raw)
@@ -89,7 +132,10 @@ func (r *Runner) Handler() http.Handler {
 				runnerError(w, 409, "disabled")
 				return
 			}
-			v, err := r.execute(context.WithValue(q.Context(), commandOriginKey{}, "http"), Command{ID: in.ID, ActionID: action, Payload: in.Payload})
+			_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(310 * time.Second))
+			ctx, cancel := context.WithTimeout(q.Context(), 5*time.Minute)
+			defer cancel()
+			v, err := r.execute(context.WithValue(ctx, commandOriginKey{}, "http"), Command{ID: in.ID, ActionID: action, Payload: in.Payload})
 			if err != nil {
 				runnerError(w, 500, "command state unavailable")
 				return

@@ -21,6 +21,9 @@ type Pending struct {
 	Fingerprints []string  `json:"fingerprints"`
 	At           time.Time `json:"at"`
 }
+
+const deliveredTTL = 24 * time.Hour
+
 type Disk struct {
 	Config    Config                 `json:"config"`
 	Enabled   bool                   `json:"enabled"`
@@ -127,7 +130,7 @@ func Fingerprints(c Candidate) []string {
 }
 func Delivered(c Candidate, d Disk, now time.Time) bool {
 	for _, f := range Fingerprints(c) {
-		if t, ok := d.Delivered[f]; ok && now.Sub(t) < 72*time.Hour {
+		if t, ok := d.Delivered[f]; ok && now.Sub(t) < deliveredTTL {
 			return true
 		}
 	}
@@ -139,7 +142,7 @@ func (s *State) Track(id int64, fps []string, now time.Time) error {
 func (s *State) Reconcile(runs []external.Run, now time.Time) error {
 	return s.edit(func(d *Disk) {
 		for f, t := range d.Delivered {
-			if now.Sub(t) >= 72*time.Hour {
+			if now.Sub(t) >= deliveredTTL {
 				delete(d.Delivered, f)
 			}
 		}
@@ -158,7 +161,7 @@ func (s *State) Reconcile(runs []external.Run, now time.Time) error {
 					} else if !r.CreatedAt.IsZero() {
 						at = r.CreatedAt
 					}
-					if now.Sub(at) < 72*time.Hour {
+					if now.Sub(at) < deliveredTTL {
 						for _, f := range p.Fingerprints {
 							d.Delivered[f] = at
 						}

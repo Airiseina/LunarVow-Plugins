@@ -133,3 +133,8 @@ func (c *Client) RequestProfileAction(ctx context.Context, a ProfileAction) (v j
 	e = c.request(ctx, "POST", "profile-actions", a, &v, 20*time.Second)
 	return
 }
+
+func (c *Client) Digest(ctx context.Context, req DigestRequest) (v DigestResponse, e error) {
+	e = c.request(ctx, "POST", "digest", req, &v, 185*time.Second)
+	return
+}

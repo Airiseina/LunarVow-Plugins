@@ -1,4 +1,5 @@
 param(
+    [string]$SdkPath = '',
     [string]$FishChickenSdkPath = '',
     [ValidateSet('daily-briefing','fish-chicken','cmd/gen-store-index')]
     [string[]]$Modules = @('daily-briefing','fish-chicken','cmd/gen-store-index')
@@ -7,14 +8,15 @@ param(
 $ErrorActionPreference = 'Stop'
 $pluginsRoot = Split-Path $PSScriptRoot -Parent
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+$sdkSource = if ($SdkPath) { (Resolve-Path -LiteralPath $SdkPath).Path } else { '' }
 $fishSdkSource = if ($FishChickenSdkPath) { (Resolve-Path -LiteralPath $FishChickenSdkPath).Path } else { '' }
 foreach ($moduleName in $Modules) {
     Push-Location (Join-Path $pluginsRoot $moduleName)
     $originalGoMod = $null
     $sdkRoot = ''
     try {
-        if ($moduleName -eq 'fish-chicken') {
-            $sdkRoot = if ($fishSdkSource) { $fishSdkSource } else { [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path '../../LunarVow/sdk/external')) }
+        if ($moduleName -in @('daily-briefing','fish-chicken')) {
+            $sdkRoot = if ($moduleName -eq 'fish-chicken' -and $fishSdkSource) { $fishSdkSource } elseif ($sdkSource) { $sdkSource } else { [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path '../../LunarVow/sdk/external')) }
             $manifestPath = Join-Path $sdkRoot 'manifest.go'
             $runnerPath = Join-Path $sdkRoot 'runner_pull.go'
             $httpPath = Join-Path $sdkRoot 'runner_http.go'
@@ -24,7 +26,16 @@ foreach ($moduleName in $Modules) {
                 [System.IO.File]::ReadAllText($manifestPath) -notmatch 'type ChatToolRequest struct' -or
                 [System.IO.File]::ReadAllText($runnerPath) -notmatch 'HandleChatTool' -or
                 [System.IO.File]::ReadAllText($httpPath) -notmatch '/chat-tools/') {
-                throw 'fish-chicken requires the protocol v2.3 SDK; pass -FishChickenSdkPath pointing to its sdk/external directory. Existing fish-chicken vendor files were not changed.'
+                throw "$moduleName requires the protocol v2.3+ SDK; pass -SdkPath (or -FishChickenSdkPath for fish-chicken). Existing vendor files were not changed."
+            }
+            $clientPath = Join-Path $sdkRoot 'client.go'
+            if ($moduleName -eq 'daily-briefing' -and
+                ([System.IO.File]::ReadAllText($manifestPath) -notmatch 'CapLLMDigest' -or
+                 [System.IO.File]::ReadAllText($manifestPath) -notmatch 'type DigestRequest struct' -or
+                 -not (Test-Path -LiteralPath $clientPath) -or
+                 [System.IO.File]::ReadAllText($clientPath) -notmatch 'func \(c \*Client\) Digest' -or
+                 [System.IO.File]::ReadAllText($httpPath) -notmatch '310 \* time.Second')) {
+                throw 'daily-briefing requires the protocol v2.4 SDK including Digest and extended action deadlines; pass -SdkPath. Existing vendor files were not changed.'
             }
             $originalGoMod = [System.IO.File]::ReadAllText((Join-Path (Get-Location).Path 'go.mod'))
             $sdkRoot = $sdkRoot.Replace('\','/')

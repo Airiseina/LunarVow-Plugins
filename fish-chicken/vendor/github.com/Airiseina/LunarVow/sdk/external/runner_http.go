@@ -132,7 +132,10 @@ func (r *Runner) Handler() http.Handler {
 				runnerError(w, 409, "disabled")
 				return
 			}
-			v, err := r.execute(context.WithValue(q.Context(), commandOriginKey{}, "http"), Command{ID: in.ID, ActionID: action, Payload: in.Payload})
+			_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(310 * time.Second))
+			ctx, cancel := context.WithTimeout(q.Context(), 5*time.Minute)
+			defer cancel()
+			v, err := r.execute(context.WithValue(ctx, commandOriginKey{}, "http"), Command{ID: in.ID, ActionID: action, Payload: in.Payload})
 			if err != nil {
 				runnerError(w, 500, "command state unavailable")
 				return

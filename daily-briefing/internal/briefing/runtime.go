@@ -2,6 +2,8 @@ package briefing
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -99,6 +101,10 @@ func NewApp(ctx context.Context, hot bool, e Environment, dir string, p Pool) (*
 	if er != nil {
 		return nil, er
 	}
+	// Digest may spend 180 seconds in the host model. Public-source clients keep
+	// their shorter budgets; only the host client needs the extended deadline.
+	bot.Timeout = 190 * time.Second
+	bot.Transport.(*http.Transport).ResponseHeaderTimeout = 190 * time.Second
 	logs := external.NewRingLogHandler(slog.NewTextHandler(os.Stderr, nil))
 	registerConfigSecrets(logs, s.Snapshot().Config)
 	for _, key := range []string{e.LLMKey, e.SearchKey, e.Bearer, e.Token, os.Getenv("TWITTER_AUTH_TOKEN")} {
@@ -119,12 +125,9 @@ func NewApp(ctx context.Context, hot bool, e Environment, dir string, p Pool) (*
 	passive := e.Mode == "http" && !e.AutoSchedule
 	manifest := Manifest(e.ID, cfg, hot)
 	if passive {
-		for _, key := range []string{"llm_model", "llm_api_key", "schedule_times", "enable_images", "max_images"} {
+		for _, key := range []string{"llm_model", "llm_api_key", "schedule_times"} {
 			delete(manifest.ConfigSchema, key)
 		}
-		manifest.Capabilities = []string{external.CapPullRead}
-		manifest.Actions = []external.Action{{ID: "test_sources", Label: "检测启用信源"}}
-		manifest.Description = "采集公开资讯正文与配图，由 LunarVow 主程序使用已配模型总结并推送"
 	}
 	a.Runner = &external.Runner{Client: a.Client, Log: logs, StateFile: filepath.Join(dir, "commands.json"), BearerToken: e.Bearer, Manifest: manifest, OnConfigChange: a.Apply, HandleCommand: a.Command, HandlePull: a.HandlePull, OnSync: func(ctx context.Context, _ external.Sync) {
 		if e.Token != "" {
@@ -231,8 +234,28 @@ func (a *App) start(key, kind string) error {
 func (a *App) Command(ctx context.Context, c external.Command) (string, error) {
 	switch c.ActionID {
 	case "run_now":
-		key := a.Env.ID + ":manual:" + time.Now().UTC().Format("20060102T150405.000000000Z")
-		if e := a.start(key, "manual"); e != nil {
+		var payload struct {
+			TriggerKind string `json:"trigger_kind"`
+			Slot        string `json:"slot"`
+		}
+		if len(c.Payload) > 0 && json.Unmarshal(c.Payload, &payload) != nil {
+			return "", errors.New("run_now 参数必须为 JSON 对象")
+		}
+		kind := payload.TriggerKind
+		if kind == "" {
+			kind = "manual"
+		}
+		key := a.Env.ID + ":manual:" + rand.Text()
+		if kind == "scheduled" {
+			slot, err := time.ParseInLocation("2006-01-02 15:04", payload.Slot, Beijing)
+			if err != nil || slot.Format("2006-01-02 15:04") != payload.Slot {
+				return "", errors.New("定时 run_now 需要 slot，格式为 YYYY-MM-DD HH:MM（北京时间）")
+			}
+			key = a.Env.ID + ":scheduled:" + payload.Slot
+		} else if kind != "manual" {
+			return "", errors.New("trigger_kind 必须为 manual 或 scheduled")
+		}
+		if e := a.start(key, kind); e != nil {
 			return "", e
 		}
 		return "已受理后台生成并推送，请稍后在推送历史查看结果", nil
@@ -294,7 +317,7 @@ func (a *App) Serve(ctx context.Context) error {
 		go func() { defer loops.Done(); a.schedule(runCtx) }()
 	}
 	if a.Env.Mode == "http" {
-		server = &http.Server{Addr: a.Env.Host + ":" + a.Env.Port, Handler: a.Runner.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second}
+		server = a.httpServer()
 		loops.Add(1)
 		go func() {
 			defer loops.Done()
@@ -324,6 +347,12 @@ func (a *App) Serve(ctx context.Context) error {
 	loops.Wait()
 	a.wg.Wait()
 	return result
+}
+
+func (a *App) httpServer() *http.Server {
+	// SDK bounds /pull at 10 minutes and extends /actions/ writes to 310s.
+	// A global 20s write deadline would override a valid long-running pull.
+	return &http.Server{Addr: a.Env.Host + ":" + a.Env.Port, Handler: a.Runner.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 11 * time.Minute, IdleTimeout: 60 * time.Second}
 }
 func LoadEnvFile(path string) error {
 	if path == "" {

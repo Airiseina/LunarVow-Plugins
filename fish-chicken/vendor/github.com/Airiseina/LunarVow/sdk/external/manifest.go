@@ -12,6 +12,7 @@ const (
 	CapProfileWrite = "profile_write"
 	CapChatTool     = "chat_tool"
 	CapPullRead     = "pull_read"
+	CapLLMDigest    = "llm_digest"
 )
 
 // PullRequest asks an HTTP plugin for raw public material, without plugin-side LLM work.
@@ -217,4 +218,16 @@ type ChatToolResponse struct {
 	ReplyText   string `json:"reply_text"`
 	QuoteOrigin bool   `json:"quote_origin,omitempty"`
 	Error       string `json:"error,omitempty"`
+}
+
+// DigestRequest supplies a stateless prompt to the host digest model.
+type DigestRequest struct {
+	System     string `json:"system"`
+	User       string `json:"user"`
+	MaxTokens  int    `json:"max_tokens,omitempty"`
+	JSONObject bool   `json:"json_object,omitempty"`
+	Operation  string `json:"operation,omitempty"`
+}
+type DigestResponse struct {
+	Text string `json:"text"`
 }

@@ -2,16 +2,16 @@ schema_version: 1
 plugin_id: daily-briefing
 name: 每日全网资讯
 author: Airiseina
-version: "3.2.0"
-description: 纯 Go 内置 56 个热榜子源、官方 AI RSS、自定义订阅与搜索，采集正文与配图供 LunarVow 主程序用已配模型总结推送；X 暂留空占位
+version: "3.3.0"
+description: 插件自身采集公开资讯，通过宿主 llm_digest 复用面板模型完成编辑总结，并通过 push_forward 推送 QQ 图文转发卡片
 tags: [news, rss, briefing]
 repo_url: https://github.com/Airiseina/LunarVow-Plugins
 subdir: daily-briefing
-min_protocol: "2.2"
+min_protocol: "2.4"
 runtime: managed_binary
 default_mode: http
-capabilities: [pull_read]
-recommended_grants: [pull_read]
+capabilities: [llm_digest, push_forward, pull_read]
+recommended_grants: [llm_digest, push_forward]
 resources:
   memory_mb: 64
   requires_external_services: []
