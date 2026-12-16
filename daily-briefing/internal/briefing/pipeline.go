@@ -397,10 +397,33 @@ func (a *App) Generate(ctx context.Context, cfg Config, key, kind string) (exter
 	for _, it := range items {
 		byID[it.ID] = it
 	}
+	sections := []string{}
+	groups := map[string][]Event{}
+	for _, ev := range events {
+		if _, ok := groups[ev.Section]; !ok {
+			sections = append(sections, ev.Section)
+		}
+		groups[ev.Section] = append(groups[ev.Section], ev)
+	}
+	nodeName := p.Title
+	p.Nodes = append(p.Nodes, external.Node{Name: nodeName, Text: "📋 概览"})
+	ordered := make([]Event, 0, len(events))
+	var fallback strings.Builder
+	fallback.WriteString("📋 概览\n\n")
+	for _, sec := range sections {
+		lines := []string{"【" + sec + "】"}
+		for _, ev := range groups[sec] {
+			ordered = append(ordered, ev)
+			lines = append(lines, fmt.Sprintf("#%d %s", len(ordered), ev.Title))
+		}
+		block := strings.Join(lines, "\n")
+		p.Nodes = append(p.Nodes, external.Node{Name: nodeName, Text: block})
+		fallback.WriteString(block + "\n\n")
+	}
 	archive := []OutputItem{}
 	fps := []string{}
 	imageCount := 0
-	for _, ev := range events {
+	for i, ev := range ordered {
 		cs := []Candidate{}
 		for _, id := range ev.CandidateIDs {
 			cs = append(cs, byID[id])
@@ -414,7 +437,11 @@ func (a *App) Generate(ctx context.Context, cfg Config, key, kind string) (exter
 			u := CanonicalURL(c.URL)
 			if !seen[u] {
 				links = append(links, u)
-				sources = append(sources, Clip(c.Source, 100)+"："+u)
+				src := Clip(c.Source, 100)
+				if src == "" {
+					src = "原文"
+				}
+				sources = append(sources, src+"："+u)
 				seen[u] = true
 			}
 			fps = append(fps, Fingerprints(c)...)
@@ -425,11 +452,29 @@ func (a *App) Generate(ctx context.Context, cfg Config, key, kind string) (exter
 				imageCount += n
 			}
 		}
-		text := ev.Title + "\n\n" + ev.Lead + "\n\n" + ev.Details + "\n\n来源：\n" + strings.Join(sources, "\n")
-		p.Nodes = append(p.Nodes, external.Node{Name: ev.Section, Text: text, Images: imgs})
+		parts := []string{fmt.Sprintf("#%d 【%s】%s", i+1, ev.Section, ev.Title)}
+		if ev.Lead != "" {
+			parts = append(parts, ev.Lead)
+		}
+		if ev.Details != "" {
+			parts = append(parts, ev.Details)
+		}
+		if len(sources) > 0 {
+			parts = append(parts, "来源：\n"+strings.Join(sources, "\n"))
+		}
+		text := strings.Join(parts, "\n\n")
+		p.Nodes = append(p.Nodes, external.Node{Name: nodeName, Text: text, Images: imgs})
 		archive = append(archive, OutputItem{ev.Section, ev.Title, ev.Lead, ev.Details, links})
-		p.FallbackText += ev.Section + "｜" + ev.Title + "\n" + ev.Lead + "\n" + strings.Join(sources, "\n") + "\n\n"
+		fallback.WriteString(fmt.Sprintf("#%d 【%s】%s\n", i+1, ev.Section, ev.Title))
+		if ev.Lead != "" {
+			fallback.WriteString(ev.Lead + "\n")
+		}
+		if len(sources) > 0 {
+			fallback.WriteString(strings.Join(sources, "\n") + "\n")
+		}
+		fallback.WriteString("\n")
 	}
+	p.FallbackText = fallback.String()
 	p.ItemCount = len(archive)
 	p.Summary, _ = json.Marshal(map[string]any{"title": p.Title, "items": archive})
 	return p, fps, ValidatePush(p)

@@ -1,4 +1,4 @@
-# 每日全网资讯 · daily-briefing 3.3.0
+# 每日全网资讯 · daily-briefing 3.3.1
 
 纯 Go、自包含、零外部伴生容器，最低 LunarVow 协议 v2.4。插件自行采集公开资讯、维护编辑提示词、分批归并、组装卡片与推送，通过宿主 `llm_digest` 复用面板模型，无需独立模型 API Key。默认以 HTTP 模式由 plugin-runner 托管，定时由宿主通用动作触发 `run_now`。保留 NAT pull 心跳、自管定时和显式独立模型模式。
 

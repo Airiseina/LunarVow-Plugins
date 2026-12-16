@@ -17,7 +17,7 @@ import (
 )
 
 // Version is the default release version; packaging may override it with -ldflags -X.
-var Version = "3.3.0"
+var Version = "3.3.1"
 
 const Description = "插件自身采集公开资讯，通过宿主 llm_digest 复用面板模型完成编辑总结，并通过 push_forward 推送 QQ 图文转发卡片"
 

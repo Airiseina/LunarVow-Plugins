@@ -31,7 +31,7 @@ func TestManifestVersionMatchesPluginDeclaration(t *testing.T) {
 	if d.ID != m.PluginID || d.Version != m.Version {
 		t.Fatal("store and runtime identity/version differ", d, m.Version)
 	}
-	if d.Version != "3.3.0" || d.MinProtocol != "2.4" || d.Description != m.Description || !slices.Equal(d.Capabilities, m.Capabilities) || !slices.Equal(d.RecommendedGrants, []string{"llm_digest", "push_forward"}) {
+	if d.Version != "3.3.1" || d.MinProtocol != "2.4" || d.Description != m.Description || !slices.Equal(d.Capabilities, m.Capabilities) || !slices.Equal(d.RecommendedGrants, []string{"llm_digest", "push_forward"}) {
 		t.Fatal("store and runtime protocol metadata differ")
 	}
 	indexRaw, err := os.ReadFile("../plugins.json")

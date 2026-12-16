@@ -282,8 +282,8 @@ func TestUnifiedRunNowImagesAndDeliveryReceipt(t *testing.T) {
 			fmt.Fprintf(w, `{"runs":[{"id":8,"delivery_report":[{"state":%q}]}]}`, state)
 		case strings.HasSuffix(r.URL.Path, "/push"):
 			var p external.PushRequest
-			if json.NewDecoder(r.Body).Decode(&p) != nil || len(p.Nodes) == 0 || len(p.Nodes[0].Images) == 0 {
-				t.Error("manual image payload missing")
+			if json.NewDecoder(r.Body).Decode(&p) != nil || len(p.Nodes) < 3 || p.Nodes[0].Text != "📋 概览" || len(p.Nodes[len(p.Nodes)-1].Images) == 0 {
+				t.Error("manual image payload or overview layout missing")
 			}
 			pushes.Add(1)
 			fmt.Fprint(w, `{"run_id":8,"state":"accepted"}`)

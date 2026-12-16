@@ -227,8 +227,16 @@ func TestManagedScheduledHTTPDigestPushAndDelivery(t *testing.T) {
 	if accepted.TriggerKind != "scheduled" || accepted.IdempotencyKey != "daily-briefing:scheduled:2026-12-15 08:30" {
 		t.Fatal("scheduled identity lost")
 	}
-	if accepted.ItemCount != 1 || len(accepted.Nodes) != 1 || len(accepted.Nodes[0].Images) != 1 || !strings.Contains(accepted.Nodes[0].Text, "真实信源："+host.URL+"/article") || strings.Contains(accepted.Nodes[0].Text, "invented.test") || !strings.Contains(accepted.FallbackText, "真实信源") || !json.Valid(accepted.Summary) {
-		t.Fatal("card grounding, images or archive missing")
+	if accepted.ItemCount != 1 || len(accepted.Nodes) != 3 ||
+		accepted.Nodes[0].Text != "📋 概览" ||
+		accepted.Nodes[1].Text != "【AI 进展】\n#1 模型发布" ||
+		len(accepted.Nodes[2].Images) != 1 ||
+		!strings.HasPrefix(accepted.Nodes[2].Text, "#1 【AI 进展】模型发布\n\n") ||
+		!strings.Contains(accepted.Nodes[2].Text, "真实信源："+host.URL+"/article") ||
+		strings.Contains(accepted.Nodes[2].Text, "invented.test") ||
+		!strings.Contains(accepted.FallbackText, "真实信源") ||
+		!json.Valid(accepted.Summary) {
+		t.Fatal("card grounding, layout, images or archive missing", accepted.Nodes)
 	}
 	if len(a.State.Snapshot().Delivered) != 0 || len(a.State.Snapshot().Pending) != 1 {
 		t.Fatal("acceptance marked as delivered")
@@ -394,5 +402,69 @@ func TestHTTPActionExtendsGlobalWriteDeadline(t *testing.T) {
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
 		t.Fatal("action request failed", res.StatusCode)
+	}
+}
+
+func TestBriefingOverviewAndSectionDirectoryLayout(t *testing.T) {
+	events := []Event{
+		{Section: "要闻", CandidateIDs: []int{1}, Title: "深度求索发布新模型", Lead: "导语1", Details: "细节1"},
+		{Section: "模型发布", CandidateIDs: []int{3}, Title: "可灵推出视频模型", Lead: "导语3", Details: "细节3"},
+		{Section: "要闻", CandidateIDs: []int{2}, Title: "OpenAI 合并产品线", Lead: "导语2", Details: "细节2"},
+		{Section: "开发生态", CandidateIDs: []int{5}, Title: "工具链更新", Lead: "导语5", Details: "细节5"},
+		{Section: "模型发布", CandidateIDs: []int{4}, Title: "豆包上线新版本", Lead: "导语4", Details: "细节4"},
+	}
+	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/rss":
+			fmt.Fprint(w, `<rss><channel>`)
+			for i := 1; i <= 5; i++ {
+				fmt.Fprintf(w, `<item><title>Raw %d</title><link>http://example.test/%d</link><pubDate>%s</pubDate></item>`, i, i, time.Now().Format(time.RFC1123Z))
+			}
+			fmt.Fprint(w, `</channel></rss>`)
+		case "/api/plugins/v1/digest":
+			digestReply(w, events)
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer host.Close()
+	a := hostFixture(t, host.URL)
+	cfg := a.State.Snapshot().Config
+	cfg.Tech, cfg.China, cfg.Finance, cfg.Media, cfg.World, cfg.Optional = nil, nil, nil, nil, nil, nil
+	cfg.CustomSources = []Source{{Name: "科技源", Kind: "rss", URL: host.URL + "/rss"}}
+	cfg.FetchArticle = false
+	cfg.EnableImages = false
+	cfg.MaxItems = 10
+	p, _, err := a.Generate(t.Context(), cfg, "daily-briefing:manual:layout", "manual")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 1 overview + 3 sections + 5 detail cards = 9 nodes.
+	if p.ItemCount != 5 || len(p.Nodes) != 9 {
+		t.Fatalf("unexpected node count: items=%d nodes=%d", p.ItemCount, len(p.Nodes))
+	}
+	wantHead := []string{
+		"📋 概览",
+		"【要闻】\n#1 深度求索发布新模型\n#2 OpenAI 合并产品线",
+		"【模型发布】\n#3 可灵推出视频模型\n#4 豆包上线新版本",
+		"【开发生态】\n#5 工具链更新",
+	}
+	for i, want := range wantHead {
+		if p.Nodes[i].Name != p.Title || p.Nodes[i].Text != want {
+			t.Fatalf("node %d mismatch: got name=%q text=%q, want %q", i, p.Nodes[i].Name, p.Nodes[i].Text, want)
+		}
+	}
+	wantDetailHeaders := []string{
+		"#1 【要闻】深度求索发布新模型",
+		"#2 【要闻】OpenAI 合并产品线",
+		"#3 【模型发布】可灵推出视频模型",
+		"#4 【模型发布】豆包上线新版本",
+		"#5 【开发生态】工具链更新",
+	}
+	for i, want := range wantDetailHeaders {
+		node := p.Nodes[4+i]
+		if node.Name != p.Title || !strings.HasPrefix(node.Text, want+"\n\n") {
+			t.Fatalf("detail node %d mismatch: got %q, want prefix %q", i, node.Text, want)
+		}
 	}
 }

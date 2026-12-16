@@ -250,7 +250,10 @@ func TestMockEndToEndAndUnifiedImages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, n := range p.Nodes {
+	if p.ItemCount == 0 || len(p.Nodes) <= p.ItemCount || p.Nodes[0].Text != "📋 概览" {
+		t.Fatal("overview nodes missing", p.ItemCount, len(p.Nodes))
+	}
+	for _, n := range p.Nodes[len(p.Nodes)-p.ItemCount:] {
 		if len(n.Images) == 0 {
 			t.Fatal("unified manual brief omitted images")
 		}
@@ -596,12 +599,20 @@ func TestCloudPayloadKeepsModelSectionsAndTotalLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"AI 进展", "科技热点", "游戏资讯"}
-	if payload.ItemCount != cfg.MaxItems || len(payload.Nodes) != len(want) || len(archive.Items) != len(want) {
+	// 1 overview node + 3 section index nodes + 3 detail nodes.
+	if payload.ItemCount != cfg.MaxItems || len(payload.Nodes) != 1+len(want)*2 || len(archive.Items) != len(want) {
 		t.Fatal("total count", payload.ItemCount, len(payload.Nodes), len(archive.Items))
 	}
+	if payload.Nodes[0].Text != "📋 概览" || payload.Nodes[0].Name != payload.Title {
+		t.Fatal("overview node mismatch", payload.Nodes[0])
+	}
 	for i, name := range want {
-		if payload.Nodes[i].Name != name || archive.Items[i].Section != name {
-			t.Fatal("category lost", i, payload.Nodes[i].Name, archive.Items[i].Section)
+		indexNode := payload.Nodes[1+i]
+		detailNode := payload.Nodes[1+len(want)+i]
+		wantIndex := fmt.Sprintf("【%s】\n#%d %s", name, i+1, archive.Items[i].Title)
+		wantDetailPrefix := fmt.Sprintf("#%d 【%s】%s", i+1, name, archive.Items[i].Title)
+		if indexNode.Name != payload.Title || indexNode.Text != wantIndex || detailNode.Name != payload.Title || !strings.HasPrefix(detailNode.Text, wantDetailPrefix) || archive.Items[i].Section != name {
+			t.Fatal("category layout mismatch", i, indexNode, detailNode, archive.Items[i].Section)
 		}
 	}
 }
