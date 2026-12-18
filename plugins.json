@@ -3,7 +3,7 @@
     "schema_version": 1,
     "name": "LunarVow Official Plugins",
     "repository": "https://github.com/Airiseina/LunarVow-Plugins",
-    "updated_at": "2026-12-15T03:15:19Z"
+    "updated_at": "2026-12-15T05:56:18Z"
   },
   "plugins": {
     "daily-briefing": {
@@ -47,14 +47,14 @@
       },
       "artifacts": {
         "linux/amd64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/daily-briefing_3.2.0_linux_amd64.tar.gz",
-          "sha256": "d094fa29f3a25842ca40f96864e6d57b440ec485b47bbaa225a7ca1da20b481c",
-          "size": 3699412
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v3.3.0/daily-briefing_3.3.0_linux_amd64.tar.gz",
+          "sha256": "5787fc4387c68452fd71524f056c879f7fda8d84cf056cfe674a953829ee0d5f",
+          "size": 3709254
         },
         "linux/arm64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/daily-briefing_3.2.0_linux_arm64.tar.gz",
-          "sha256": "c2626bf81dea195285eeb8183bdc5af6c2b1078916bb278e98c4079a5271c1cc",
-          "size": 3336376
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v3.3.0/daily-briefing_3.3.0_linux_arm64.tar.gz",
+          "sha256": "444819d8499e818ca3655c0f4953214942d31f01a3fb0deec80d9866f164dcab",
+          "size": 3346643
         }
       }
     },
@@ -96,14 +96,14 @@
       },
       "artifacts": {
         "linux/amd64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/fish-chicken_1.0.0_linux_amd64.tar.gz",
-          "sha256": "a33feebbfa9a551035c259d76ed0c1691af8be162166a282a2a111978d91f57c",
-          "size": 3036200
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v3.3.0/fish-chicken_1.0.0_linux_amd64.tar.gz",
+          "sha256": "cfc00632f05ea8bf5687cb1a2d91ecd2323b89a7a66e2fcfc9d787be6b1d48bc",
+          "size": 3036363
         },
         "linux/arm64": {
-          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v1.1.0/fish-chicken_1.0.0_linux_arm64.tar.gz",
-          "sha256": "2348ef7dbfac4c7c0b75df07c076ef1697415d26e90896ee1649896f7e80e28d",
-          "size": 2738724
+          "url": "https://github.com/Airiseina/LunarVow-Plugins/releases/download/v3.3.0/fish-chicken_1.0.0_linux_arm64.tar.gz",
+          "sha256": "7c75f53bab1c0413c3eadd0d0e0d6e343baaeb6faa57746852311752cb00f3bb",
+          "size": 2735977
         }
       }
     }
